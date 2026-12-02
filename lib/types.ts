@@ -376,6 +376,16 @@ export interface Settings {
   whatsappNumber?: string;
   supportEmail?: string;
   address?: string;
+  billHeaderImageUrl?: string;
+  billBankDetails?: {
+    title?: string;
+    name?: string;
+    accountName?: string;
+    accountNo?: string;
+    ifsc?: string;
+    branch?: string;
+  };
+  billRegisteredAddress?: string;
   maxImageUploadSizeKB?: number;
   organisation?: {
     legalName?: string;

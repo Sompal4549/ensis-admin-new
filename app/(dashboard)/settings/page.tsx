@@ -6,13 +6,17 @@ import Card from "@/components/ui/Card";
 import { Input, Textarea } from "@/components/ui/Input";
 import { settingsApi } from "@/lib/settingsApi";
 import { Settings } from "@/lib/types";
-import { ApiRequestError } from "@/lib/api";
+import { ApiRequestError, authHeader, getApiBaseUrl } from "@/lib/api";
 import Swal from "sweetalert2";
+
+const COMPACT_INPUT_CLASS = "h-[32px] !px-2.5 !py-1 !text-[12px]";
+const COMPACT_TEXTAREA_CLASS = "!px-2.5 !py-1.5 !text-[12px]";
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingHeader, setUploadingHeader] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
@@ -44,6 +48,51 @@ export default function SettingsPage() {
       Swal.fire({ title: "Save Failed", text, icon: "error", confirmButtonColor: "#218DAE" });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleHeaderUpload = async (file: File) => {
+    if (!settings) return;
+    setUploadingHeader(true);
+    setMessage(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "branding");
+
+      let res = await fetch("/api/uploads?folder=branding", {
+        headers: authHeader(),
+        method: "POST",
+        body: formData,
+      }).catch(() => null);
+
+      if (!res) {
+        res = await fetch(`${getApiBaseUrl()}/uploads?folder=branding`, {
+          headers: authHeader(),
+          method: "POST",
+          body: formData,
+        }).catch(() => null);
+      }
+
+      if (!res || !res.ok) {
+        const errJson = res ? await res.json().catch(() => null) : null;
+        throw new Error(errJson?.message || "Failed to upload bill header image.");
+      }
+
+      const json = await res.json().catch(() => null);
+      const uploadedUrl = json?.data?.url || json?.url || json?.data?.secure_url || json?.secure_url;
+      if (!uploadedUrl) {
+        throw new Error("Upload succeeded but no image URL was returned.");
+      }
+
+      setSettings({ ...settings, billHeaderImageUrl: uploadedUrl });
+      setMessage({ type: "success", text: "Bill header image uploaded. Click Save Settings to apply." });
+    } catch (err) {
+      const text = err instanceof Error ? err.message : "Could not upload bill header image.";
+      setMessage({ type: "error", text });
+      Swal.fire({ title: "Upload Failed", text, icon: "error", confirmButtonColor: "#218DAE" });
+    } finally {
+      setUploadingHeader(false);
     }
   };
 
@@ -96,25 +145,165 @@ export default function SettingsPage() {
           <Card>
             <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-[#2563eb]">General</h2>
             <div className="grid grid-cols-4 gap-3">
-              <Input label="Site Name" value={settings.siteName} onChange={(e) => setSettings({ ...settings, siteName: e.target.value })} />
+              <Input
+                label="Site Name"
+                className={COMPACT_INPUT_CLASS}
+                value={settings.siteName}
+                onChange={(e) => setSettings({ ...settings, siteName: e.target.value })}
+              />
               <Input
                 label="Helpline Number"
+                className={COMPACT_INPUT_CLASS}
                 value={settings.helplineNumber}
                 onChange={(e) => setSettings({ ...settings, helplineNumber: e.target.value })}
               />
               <Input
                 label="WhatsApp Number"
+                className={COMPACT_INPUT_CLASS}
                 value={settings.whatsappNumber ?? ""}
                 onChange={(e) => setSettings({ ...settings, whatsappNumber: e.target.value })}
               />
               <Input
                 label="Support Email"
                 type="email"
+                className={COMPACT_INPUT_CLASS}
                 value={settings.supportEmail ?? ""}
                 onChange={(e) => setSettings({ ...settings, supportEmail: e.target.value })}
               />
               <div className="col-span-4">
-                <Input label="Address" value={settings.address ?? ""} onChange={(e) => setSettings({ ...settings, address: e.target.value })} />
+                <Input
+                  label="Address"
+                  className={COMPACT_INPUT_CLASS}
+                  value={settings.address ?? ""}
+                  onChange={(e) => setSettings({ ...settings, address: e.target.value })}
+                />
+              </div>
+            </div>
+          </Card>
+
+          {/* Billing / Document Header Banner */}
+          <Card>
+            <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#2563eb]">
+              CRM Bill &amp; Document Header Banner
+            </h2>
+            <p className="mb-3 text-[11px] text-[#4B1426]">
+              Wide letterhead image shown at the top of CRM bills, invoices, challans, credit/debit notes, and estimates.
+              Leave blank to use the default banner.
+            </p>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-end gap-3">
+                <div className="min-w-[260px] flex-1">
+                  <Input
+                    label="Header Banner Image URL"
+                    className={COMPACT_INPUT_CLASS}
+                    placeholder="https://... or /uploads/..."
+                    value={settings.billHeaderImageUrl ?? ""}
+                    onChange={(e) => setSettings({ ...settings, billHeaderImageUrl: e.target.value })}
+                  />
+                </div>
+                <label className="inline-flex h-[32px] cursor-pointer items-center gap-1.5 rounded border border-[#2563eb] bg-[#eff6ff] px-3 text-xs font-semibold text-[#1d4ed8] hover:bg-[#dbeafe]">
+                  {uploadingHeader ? "Uploading..." : "Upload Image"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={uploadingHeader}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        void handleHeaderUpload(file);
+                        e.target.value = "";
+                      }
+                    }}
+                  />
+                </label>
+                {settings.billHeaderImageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setSettings({ ...settings, billHeaderImageUrl: "" })}
+                    className="inline-flex h-[32px] items-center rounded border border-gray-300 bg-white px-3 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              {settings.billHeaderImageUrl && (
+                <div className="rounded border border-gray-200 bg-gray-50 p-2">
+                  <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-gray-500">Preview</p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={settings.billHeaderImageUrl}
+                    alt="CRM Bill Header Banner Preview"
+                    className="max-h-28 w-full object-contain"
+                  />
+                </div>
+              )}
+            </div>
+          </Card>
+
+          {/* CRM Billing Bank & Registered Address */}
+          <Card>
+            <h2 className="mb-1 text-xs font-semibold uppercase tracking-wide text-[#2563eb]">
+              CRM Billing Bank &amp; Registered Address
+            </h2>
+            <p className="mb-3 text-[11px] text-[#4B1426]">
+              Default bank details and registered address pre-filled on new CRM bills, invoices, challans, credit/debit
+              notes, and estimates. Override per document while editing. Configure once here and it applies across the
+              CRM billing module.
+            </p>
+            <div className="grid grid-cols-4 gap-3">
+              <Input
+                label="Bank Title"
+                className={COMPACT_INPUT_CLASS}
+                placeholder="NGWPL BANK DETAILS"
+                value={settings.billBankDetails?.title ?? ""}
+                onChange={(e) => setSettings({ ...settings, billBankDetails: { ...settings.billBankDetails, title: e.target.value } })}
+              />
+              <Input
+                label="Bank Name"
+                className={COMPACT_INPUT_CLASS}
+                placeholder="Kotak Mahindra Bank"
+                value={settings.billBankDetails?.name ?? ""}
+                onChange={(e) => setSettings({ ...settings, billBankDetails: { ...settings.billBankDetails, name: e.target.value } })}
+              />
+              <Input
+                label="Account Name"
+                className={COMPACT_INPUT_CLASS}
+                placeholder="Namo Gange Wellness Pvt. Ltd."
+                value={settings.billBankDetails?.accountName ?? ""}
+                onChange={(e) => setSettings({ ...settings, billBankDetails: { ...settings.billBankDetails, accountName: e.target.value } })}
+              />
+              <Input
+                label="Account No."
+                className={COMPACT_INPUT_CLASS}
+                placeholder="6812013962"
+                value={settings.billBankDetails?.accountNo ?? ""}
+                onChange={(e) => setSettings({ ...settings, billBankDetails: { ...settings.billBankDetails, accountNo: e.target.value } })}
+              />
+              <Input
+                label="IFSC Code"
+                className={COMPACT_INPUT_CLASS}
+                placeholder="KKBK0004584"
+                value={settings.billBankDetails?.ifsc ?? ""}
+                onChange={(e) => setSettings({ ...settings, billBankDetails: { ...settings.billBankDetails, ifsc: e.target.value } })}
+              />
+              <Input
+                label="Branch Name"
+                className={COMPACT_INPUT_CLASS}
+                placeholder="MG Road"
+                value={settings.billBankDetails?.branch ?? ""}
+                onChange={(e) => setSettings({ ...settings, billBankDetails: { ...settings.billBankDetails, branch: e.target.value } })}
+              />
+              <div className="col-span-4">
+                <Textarea
+                  label="Registered Address"
+                  className={COMPACT_TEXTAREA_CLASS}
+                  placeholder="First Floor, E-1, Opposite KFC, Kalkaji Main Market, South Delhi-110019, Delhi, India"
+                  value={settings.billRegisteredAddress ?? ""}
+                  onChange={(e) => setSettings({ ...settings, billRegisteredAddress: e.target.value })}
+                  rows={2}
+                  hint="Appears as the registered address on CRM billing PDF documents."
+                />
               </div>
             </div>
           </Card>
@@ -131,6 +320,7 @@ export default function SettingsPage() {
                 label="Max Image Upload Size (KB)"
                 type="number"
                 min={1}
+                className={COMPACT_INPUT_CLASS}
                 value={settings.maxImageUploadSizeKB ?? 500}
                 onChange={(e) =>
                   setSettings({ ...settings, maxImageUploadSizeKB: e.target.value === "" ? undefined : Number(e.target.value) })
@@ -150,22 +340,26 @@ export default function SettingsPage() {
             <div className="grid grid-cols-4 gap-3">
               <Input
                 label="Legal Name"
+                className={COMPACT_INPUT_CLASS}
                 value={settings.organisation?.legalName ?? ""}
                 onChange={(e) => setSettings({ ...settings, organisation: { ...settings.organisation, legalName: e.target.value } })}
               />
               <Input
                 label="Organisation PAN"
+                className={COMPACT_INPUT_CLASS}
                 value={settings.organisation?.panNumber ?? ""}
                 onChange={(e) => setSettings({ ...settings, organisation: { ...settings.organisation, panNumber: e.target.value } })}
               />
               <Input
                 label="80G Exemption Reference"
+                className={COMPACT_INPUT_CLASS}
                 value={settings.organisation?.exemptionRef ?? ""}
                 onChange={(e) => setSettings({ ...settings, organisation: { ...settings.organisation, exemptionRef: e.target.value } })}
                 hint="Leave blank to keep receipt generation disabled."
               />
               <Input
                 label="Registered Address"
+                className={COMPACT_INPUT_CLASS}
                 value={settings.organisation?.registeredAddress ?? ""}
                 onChange={(e) => setSettings({ ...settings, organisation: { ...settings.organisation, registeredAddress: e.target.value } })}
               />
@@ -184,12 +378,14 @@ export default function SettingsPage() {
               <Input
                 label="Quiet Hours Start"
                 type="time"
+                className={COMPACT_INPUT_CLASS}
                 value={settings.notifications?.quietHoursStart ?? ""}
                 onChange={(e) => setSettings({ ...settings, notifications: { ...settings.notifications, quietHoursStart: e.target.value } })}
               />
               <Input
                 label="Quiet Hours End"
                 type="time"
+                className={COMPACT_INPUT_CLASS}
                 value={settings.notifications?.quietHoursEnd ?? ""}
                 onChange={(e) => setSettings({ ...settings, notifications: { ...settings.notifications, quietHoursEnd: e.target.value } })}
               />
@@ -205,24 +401,28 @@ export default function SettingsPage() {
             <div className="grid grid-cols-4 gap-3">
               <Input
                 label="Google Search Console Verification"
+                className={COMPACT_INPUT_CLASS}
                 value={settings.advancedSeo?.googleSearchConsoleVerification ?? ""}
                 onChange={(e) => setSettings({ ...settings, advancedSeo: { ...settings.advancedSeo, googleSearchConsoleVerification: e.target.value } })}
                 hint="The meta content value (e.g., 'v1234...')"
               />
               <Input
                 label="Default Open Graph Image URL"
+                className={COMPACT_INPUT_CLASS}
                 value={settings.advancedSeo?.defaultOgImage ?? ""}
                 onChange={(e) => setSettings({ ...settings, advancedSeo: { ...settings.advancedSeo, defaultOgImage: e.target.value } })}
                 hint="Fallback image for pages without an explicit OG image."
               />
               <Input
                 label="GA4 Measurement ID"
+                className={COMPACT_INPUT_CLASS}
                 value={settings.advancedSeo?.ga4MeasurementId ?? ""}
                 onChange={(e) => setSettings({ ...settings, advancedSeo: { ...settings.advancedSeo, ga4MeasurementId: e.target.value } })}
                 hint="e.g., 'G-XXXXXXXXXX'"
               />
               <Input
                 label="GTM Container ID"
+                className={COMPACT_INPUT_CLASS}
                 value={settings.advancedSeo?.gtmContainerId ?? ""}
                 onChange={(e) => setSettings({ ...settings, advancedSeo: { ...settings.advancedSeo, gtmContainerId: e.target.value } })}
                 hint="e.g., 'GTM-XXXXXXX'"
@@ -230,27 +430,30 @@ export default function SettingsPage() {
               <div className="col-span-4">
                 <Textarea
                   label="Global Head Code"
+                  className={COMPACT_TEXTAREA_CLASS}
                   value={settings.advancedSeo?.globalHeadCode ?? ""}
                   onChange={(e) => setSettings({ ...settings, advancedSeo: { ...settings.advancedSeo, globalHeadCode: e.target.value } })}
-                  rows={4}
+                  rows={3}
                   hint="Raw HTML scripts to be placed in the <head> of every page."
                 />
               </div>
               <div className="col-span-4">
                 <Textarea
                   label="Global Body Code"
+                  className={COMPACT_TEXTAREA_CLASS}
                   value={settings.advancedSeo?.globalBodyCode ?? ""}
                   onChange={(e) => setSettings({ ...settings, advancedSeo: { ...settings.advancedSeo, globalBodyCode: e.target.value } })}
-                  rows={4}
+                  rows={3}
                   hint="Raw HTML scripts to be placed at the end of the <body>."
                 />
               </div>
               <div className="col-span-4">
                 <Textarea
                   label="Robots.txt Content"
+                  className={COMPACT_TEXTAREA_CLASS}
                   value={settings.advancedSeo?.robotsTxt ?? ""}
                   onChange={(e) => setSettings({ ...settings, advancedSeo: { ...settings.advancedSeo, robotsTxt: e.target.value } })}
-                  rows={4}
+                  rows={3}
                   hint="Override the default robots.txt. Leave blank to use Next.js defaults."
                 />
               </div>
