@@ -327,27 +327,6 @@ export default function SettingsPage() {
                   hint="Appears as the registered address on CRM billing PDF documents."
                 />
               </div>
-              <Input
-                label="Footer Phone"
-                className={COMPACT_INPUT_CLASS}
-                placeholder="+91 9810247319"
-                value={settings.billContactDetails?.phone ?? ""}
-                onChange={(e) => setSettings({ ...settings, billContactDetails: { ...settings.billContactDetails, phone: e.target.value } })}
-              />
-              <Input
-                label="Footer Email"
-                className={COMPACT_INPUT_CLASS}
-                placeholder="info@namogangewellness.com"
-                value={settings.billContactDetails?.email ?? ""}
-                onChange={(e) => setSettings({ ...settings, billContactDetails: { ...settings.billContactDetails, email: e.target.value } })}
-              />
-              <Input
-                label="Footer Website"
-                className={COMPACT_INPUT_CLASS}
-                placeholder="www.namogangewellness.com"
-                value={settings.billContactDetails?.website ?? ""}
-                onChange={(e) => setSettings({ ...settings, billContactDetails: { ...settings.billContactDetails, website: e.target.value } })}
-              />
             </div>
           </Card>
 
