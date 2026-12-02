@@ -386,6 +386,11 @@ export interface Settings {
     branch?: string;
   };
   billRegisteredAddress?: string;
+  billContactDetails?: {
+    phone?: string;
+    email?: string;
+    website?: string;
+  };
   maxImageUploadSizeKB?: number;
   organisation?: {
     legalName?: string;
