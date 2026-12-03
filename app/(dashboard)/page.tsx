@@ -2363,163 +2363,99 @@ export default function DashboardPage() {
                 </div>
 
                 <div className="w-full min-h-0 px-3 pt-2 pb-1">
-                  <svg
-                    viewBox="0 0 520 120"
-                    preserveAspectRatio="none"
-                    className="block h-[90px] w-full overflow-visible"
-                  >
-                    <defs>
-                      <linearGradient
-                        id="sc-green-gradient"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor="#10b981"
-                          stopOpacity="0.28"
-                        />
+                  {(() => {
+                    const daily = searchConsole?.daily ?? [];
+                    if (!daily.length) {
+                      return (
+                        <div className="h-[90px] flex items-center justify-center text-slate-400 text-[10px]">
+                          No Search Console data available
+                        </div>
+                      );
+                    }
+                    const width = 520;
+                    const height = 120;
+                    const chartTop = 10;
+                    const chartBottom = 90;
+                    const chartLeft = 12;
+                    const chartRight = 508;
+                    const chartWidth = chartRight - chartLeft;
+                    const chartHeight = chartBottom - chartTop;
+                    const maxClicks = Math.max(1, ...daily.map((d) => d.clicks));
+                    const maxImpressions = Math.max(1, ...daily.map((d) => d.impressions));
 
-                        <stop
-                          offset="100%"
-                          stopColor="#10b981"
-                          stopOpacity="0"
-                        />
-                      </linearGradient>
+                    const getX = (i: number) => chartLeft + (i / (daily.length - 1)) * chartWidth;
+                    const getY = (value: number, max: number) => chartBottom - (value / max) * chartHeight * 0.85;
 
-                      <linearGradient
-                        id="sc-blue-gradient"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="0%"
-                          stopColor="#3b82f6"
-                          stopOpacity="0.22"
-                        />
+                    const clicksPath = daily
+                      .map((d, i) => {
+                        const x = getX(i);
+                        const y = getY(d.clicks, maxClicks);
+                        return `${i === 0 ? "M" : "L"} ${x.toFixed(1)} ${y.toFixed(1)}`;
+                      })
+                      .join(" ");
 
-                        <stop
-                          offset="100%"
-                          stopColor="#3b82f6"
-                          stopOpacity="0"
-                        />
-                      </linearGradient>
-                    </defs>
+                    const impressionsPath = daily
+                      .map((d, i) => {
+                        const x = getX(i);
+                        const y = getY(d.impressions, maxImpressions);
+                        return `${i === 0 ? "M" : "L"} ${x.toFixed(1)} ${y.toFixed(1)}`;
+                      })
+                      .join(" ");
 
-                    <g className="animate-grow-left">
-                      {[
-                        20,
-                        50,
-                        80,
-                      ].map(
-                        (y) => (
-                          <line
-                            key={
-                              y
-                            }
-                            x1="12"
-                            x2="508"
-                            y1={
-                              y
-                            }
-                            y2={
-                              y
-                            }
-                            stroke="#e2e8f0"
-                            strokeWidth="1"
-                            strokeDasharray="3 3"
-                          />
-                        ),
-                      )}
+                    const clicksAreaPath = `${clicksPath} L ${getX(daily.length - 1)} ${chartBottom} L ${getX(0)} ${chartBottom} Z`;
+                    const impressionsAreaPath = `${impressionsPath} L ${getX(daily.length - 1)} ${chartBottom} L ${getX(0)} ${chartBottom} Z`;
 
-                      <path
-                        d="M 12 40 C 40 22, 80 34, 136 18 C 180 36, 220 16, 260 28 C 300 14, 340 32, 384 18 C 424 30, 464 14, 508 10 L 508 90 L 12 90 Z"
-                        fill="url(#sc-green-gradient)"
-                      />
+                    const formatDay = (iso: string) => {
+                      const [y, m, d] = iso.split("-");
+                      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                      return `${d} ${months[parseInt(m, 10) - 1]}`;
+                    };
 
-                      <path
-                        d="M 12 76 C 40 64, 80 74, 136 58 C 180 72, 220 58, 260 68 C 300 58, 340 74, 384 60 C 424 72, 464 58, 508 52 L 508 90 L 12 90 Z"
-                        fill="url(#sc-blue-gradient)"
-                      />
+                    const labelCount = Math.min(daily.length, 5);
+                    const labelIndices = labelCount > 1
+                      ? Array.from({ length: labelCount }, (_, i) => Math.round(i * (daily.length - 1) / (labelCount - 1)))
+                      : [0];
 
-                      <path
-                        d="M 12 40 C 40 22, 80 34, 136 18 C 180 36, 220 16, 260 28 C 300 14, 340 32, 384 18 C 424 30, 464 14, 508 10"
-                        fill="none"
-                        stroke="#059669"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        className="animate-chart-line"
-                      />
-
-                      <path
-                        d="M 12 76 C 40 64, 80 74, 136 58 C 180 72, 220 58, 260 68 C 300 58, 340 74, 384 60 C 424 72, 464 58, 508 52"
-                        fill="none"
-                        stroke="#2563eb"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        className="animate-chart-line"
-                      />
-                    </g>
-
-                    <text
-                      x="12"
-                      y="114"
-                      fontSize="11"
-                      fontWeight="600"
-                      fill="#2563eb"
-                      textAnchor="start"
-                    >
-                      03 May
-                    </text>
-
-                    <text
-                      x="136"
-                      y="114"
-                      fontSize="11"
-                      fontWeight="600"
-                      fill="#2563eb"
-                      textAnchor="middle"
-                    >
-                      10 May
-                    </text>
-
-                    <text
-                      x="260"
-                      y="114"
-                      fontSize="11"
-                      fontWeight="600"
-                      fill="#2563eb"
-                      textAnchor="middle"
-                    >
-                      17 May
-                    </text>
-
-                    <text
-                      x="384"
-                      y="114"
-                      fontSize="11"
-                      fontWeight="600"
-                      fill="#2563eb"
-                      textAnchor="middle"
-                    >
-                      24 May
-                    </text>
-
-                    <text
-                      x="508"
-                      y="114"
-                      fontSize="11"
-                      fontWeight="600"
-                      fill="#2563eb"
-                      textAnchor="end"
-                    >
-                      31 May
-                    </text>
-                  </svg>
+                    return (
+                      <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className="block h-[90px] w-full overflow-visible">
+                        <defs>
+                          <linearGradient id="sc-green-gradient" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
+                            <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+                          </linearGradient>
+                          <linearGradient id="sc-blue-gradient" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.22" />
+                            <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+                          </linearGradient>
+                        </defs>
+                        <g className="animate-grow-left">
+                          {[20, 50, 80].map((y) => (
+                            <line key={y} x1={chartLeft} x2={chartRight} y1={y} y2={y} stroke="#e2e8f0" strokeWidth="1" strokeDasharray="3 3" />
+                          ))}
+                          <path d={impressionsAreaPath} fill="url(#sc-blue-gradient)" />
+                          <path d={clicksAreaPath} fill="url(#sc-green-gradient)" />
+                          <path d={impressionsPath} fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinecap="round" className="animate-chart-line" />
+                          <path d={clicksPath} fill="none" stroke="#059669" strokeWidth="2.5" strokeLinecap="round" className="animate-chart-line" />
+                          {labelIndices.map((idx) => {
+                            const x = getX(idx);
+                            return (
+                              <text
+                                key={idx}
+                                x={x}
+                                y={height - 6}
+                                fontSize="11"
+                                fontWeight="600"
+                                fill="#2563eb"
+                                textAnchor={idx === 0 ? "start" : idx === daily.length - 1 ? "end" : "middle"}
+                              >
+                                {formatDay(daily[idx].date)}
+                              </text>
+                            );
+                          })}
+                        </g>
+                      </svg>
+                    );
+                  })()}
                 </div>
               </Panel>
 
@@ -3860,15 +3796,15 @@ export default function DashboardPage() {
                 <div className="px-3 pt-2 space-y-2 text-[9px] font-semibold">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
                     <span className="text-slate-600 font-medium">Total Submitted</span>
-                    <span className="font-bold text-slate-900">{indexCoverage?.total ?? 42} Pages</span>
+                    <span className="font-bold text-slate-900">{indexCoverage?.total ?? 0} Pages</span>
                   </div>
                   <div className="flex items-center justify-between border-b border-slate-100 pb-1.5">
                     <span className="text-slate-600 font-medium">Indexed Pages</span>
                     <span className="font-bold text-emerald-700">
-                      {indexCoverage?.indexed ?? 42} (
+                      {indexCoverage?.indexed ?? 0} (
                       {indexCoverage?.total
-                        ? Math.round(((indexCoverage.indexed ?? 42) / indexCoverage.total) * 100)
-                        : 100}
+                        ? Math.round(((indexCoverage.indexed ?? 0) / indexCoverage.total) * 100)
+                        : 0}
                       %)
                     </span>
                   </div>
