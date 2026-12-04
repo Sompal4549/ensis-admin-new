@@ -1,4 +1,4 @@
-import { api } from "./api";
+﻿import { api } from "./api";
 
 /** IP Block Limits: per website API, how many attempts one IP gets and how long it is then blocked. */
 export interface ApiLimitRule {
@@ -33,6 +33,11 @@ export interface ApiLimitsData {
   blocks: ApiBlockRow[];
 }
 
+export interface WhatsAppOtpRateLimit {
+  maxMessages: number;
+  windowMinutes: number;
+}
+
 // api.get memoises GETs for a moment; the timestamp keeps the screen fresh after a change
 const fresh = () => `_=${Date.now()}`;
 
@@ -40,4 +45,6 @@ export const apiLimitsApi = {
   get: () => api.get<ApiLimitsData>(`/api-limits/admin?${fresh()}`),
   save: (rules: Pick<ApiLimitRule, "key" | "enabled" | "maxAttempts" | "blockHours">[]) => api.put<unknown>("/api-limits/admin", { rules }),
   unblock: (ip: string, apiKey?: string) => api.post<unknown>("/api-limits/admin/unblock", { ip, api: apiKey }),
+  getWhatsAppOtp: () => api.get<WhatsAppOtpRateLimit>(`/api-limits/admin/whatsapp-otp?${fresh()}`),
+  saveWhatsAppOtp: (limit: WhatsAppOtpRateLimit) => api.put<WhatsAppOtpRateLimit>("/api-limits/admin/whatsapp-otp", limit),
 };

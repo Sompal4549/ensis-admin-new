@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { Ban, Globe2, RefreshCw, Save, Search, ShieldCheck, ShieldHalf, Zap, type LucideIcon } from "lucide-react";
@@ -6,7 +6,7 @@ import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Pager from "@/components/ui/Pager";
 import { kpiToneClass, type KpiStatCardItem } from "@/components/ui/KpiStatCards";
 import { ApiRequestError } from "@/lib/api";
-import { apiLimitsApi, type ApiBlockRow, type ApiLimitsData } from "@/lib/apiLimitsApi";
+import { apiLimitsApi, type ApiBlockRow, type ApiLimitsData, type WhatsAppOtpRateLimit } from "@/lib/apiLimitsApi";
 import typography from "@/app/(dashboard)/pages/PagesTypography.module.css";
 
 /*
@@ -63,6 +63,12 @@ export default function IpBlockLimitsPage() {
   const [allHours, setAllHours] = useState("");
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  const [otpLimit, setOtpLimit] = useState<WhatsAppOtpRateLimit>({ maxMessages: 5, windowMinutes: 30 });
+  const [savedOtpLimit, setSavedOtpLimit] = useState<WhatsAppOtpRateLimit>({ maxMessages: 5, windowMinutes: 30 });
+  const [otpLoading, setOtpLoading] = useState(true);
+  const [otpSaving, setOtpSaving] = useState(false);
+  const [otpError, setOtpError] = useState("");
+  const [otpNotice, setOtpNotice] = useState("");
 
   const [tab, setTab] = useState<BlockTab>("Blocked");
   const [apiFilter, setApiFilter] = useState("");
@@ -91,6 +97,38 @@ export default function IpBlockLimitsPage() {
       cancelled = true;
     };
   }, [reloadTick]);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiLimitsApi.getWhatsAppOtp()
+      .then((value) => {
+        if (cancelled) return;
+        setOtpLimit(value);
+        setSavedOtpLimit(value);
+      })
+      .catch((err) => !cancelled && setOtpError(errorText(err, "Could not load WhatsApp OTP limits.")))
+      .finally(() => !cancelled && setOtpLoading(false));
+    return () => { cancelled = true; };
+  }, []);
+
+  const saveOtpLimit = async () => {
+    setOtpSaving(true);
+    setOtpError("");
+    setOtpNotice("");
+    try {
+      const result = await apiLimitsApi.saveWhatsAppOtp(otpLimit);
+      setOtpLimit(result);
+      setSavedOtpLimit(result);
+      setOtpNotice("WhatsApp OTP limit saved.");
+    } catch (err) {
+      setOtpError(errorText(err, "Could not save WhatsApp OTP limits."));
+    } finally {
+      setOtpSaving(false);
+    }
+  };
+  const otpLimitValid = Number.isInteger(otpLimit.maxMessages) && otpLimit.maxMessages >= 1 && otpLimit.maxMessages <= 1000
+    && Number.isInteger(otpLimit.windowMinutes) && otpLimit.windowMinutes >= 1 && otpLimit.windowMinutes <= 1440;
+  const otpLimitChanged = otpLimit.maxMessages !== savedOtpLimit.maxMessages || otpLimit.windowMinutes !== savedOtpLimit.windowMinutes;
 
   const flash = (message: string) => {
     setNotice(message);
@@ -181,6 +219,27 @@ export default function IpBlockLimitsPage() {
 
   return (
     <div className={`${typography.pages} min-h-[calc(100vh-100px)] w-full bg-white px-[18px] pb-[16px] pt-[14px] text-[#18233b]`}>
+      <section className="mb-[10px] max-w-[980px] overflow-hidden rounded-[8px] border border-[#e8e5df] bg-white">
+        <div className="border-b border-[#f0f0ec] px-[16px] py-[10px]">
+          <h2 className="text-[11.5px] font-bold text-[#263148]">WhatsApp OTP messages per phone</h2>
+          <p className="mt-[2px] text-[9px] font-medium text-[#6c7587]">Limit how many OTP messages one phone number can request within a rolling window.</p>
+        </div>
+        <div className="flex flex-wrap items-end gap-[12px] px-[16px] py-[12px]">
+          <label className="block w-[170px] text-[9px] font-semibold text-[#414b5e]">Messages allowed
+            <input type="number" min={1} max={1000} value={otpLimit.maxMessages} disabled={otpLoading || otpSaving} onChange={(event) => setOtpLimit((current) => ({ ...current, maxMessages: Number(event.target.value) }))} className={`${inputClass} mt-[5px]`} />
+          </label>
+          <label className="block w-[170px] text-[9px] font-semibold text-[#414b5e]">Within minutes
+            <input type="number" min={1} max={1440} value={otpLimit.windowMinutes} disabled={otpLoading || otpSaving} onChange={(event) => setOtpLimit((current) => ({ ...current, windowMinutes: Number(event.target.value) }))} className={`${inputClass} mt-[5px]`} />
+          </label>
+          <button type="button" onClick={saveOtpLimit} disabled={otpLoading || otpSaving || !otpLimitValid || !otpLimitChanged} className="flex h-[28px] items-center gap-[5px] rounded-[5px] border border-[#233D4D] bg-[#233D4D] px-[12px] text-[9.5px] font-semibold text-white hover:bg-[#1b3140] disabled:opacity-40">
+            <Save className="h-[11px] w-[11px]" /> {otpSaving ? "Saving…" : "Save OTP limit"}
+          </button>
+          {otpLoading && <span className="text-[9px] text-[#6c7587]">Loading…</span>}
+          {otpNotice && <span className="inline-flex items-center gap-[5px] text-[9px] font-semibold text-[#166b40]"><ShieldCheck className="h-[11px] w-[11px]" />{otpNotice}</span>}
+          {otpError && <p role="alert" className="w-full text-[9px] font-semibold text-red-600">{otpError}</p>}
+          {!otpLimitValid && <p role="alert" className="w-full text-[9px] font-semibold text-red-600">Messages must be 1–1000 and minutes 1–1440.</p>}
+        </div>
+      </section>
       <div className="mb-[10px] grid grid-cols-2 gap-[8px] xl:grid-cols-4">
         {cards.map((item) => {
           const Icon = item.icon;
