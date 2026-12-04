@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { Ban, Globe2, RefreshCw, Save, Search, ShieldCheck, ShieldHalf, Zap, type LucideIcon } from "lucide-react";
@@ -219,27 +219,6 @@ export default function IpBlockLimitsPage() {
 
   return (
     <div className={`${typography.pages} min-h-[calc(100vh-100px)] w-full bg-white px-[18px] pb-[16px] pt-[14px] text-[#18233b]`}>
-      <section className="mb-[10px] max-w-[980px] overflow-hidden rounded-[8px] border border-[#e8e5df] bg-white">
-        <div className="border-b border-[#f0f0ec] px-[16px] py-[10px]">
-          <h2 className="text-[11.5px] font-bold text-[#263148]">WhatsApp OTP messages per phone</h2>
-          <p className="mt-[2px] text-[9px] font-medium text-[#6c7587]">Limit how many OTP messages one phone number can request within a rolling window.</p>
-        </div>
-        <div className="flex flex-wrap items-end gap-[12px] px-[16px] py-[12px]">
-          <label className="block w-[170px] text-[9px] font-semibold text-[#414b5e]">Messages allowed
-            <input type="number" min={1} max={1000} value={otpLimit.maxMessages} disabled={otpLoading || otpSaving} onChange={(event) => setOtpLimit((current) => ({ ...current, maxMessages: Number(event.target.value) }))} className={`${inputClass} mt-[5px]`} />
-          </label>
-          <label className="block w-[170px] text-[9px] font-semibold text-[#414b5e]">Within minutes
-            <input type="number" min={1} max={1440} value={otpLimit.windowMinutes} disabled={otpLoading || otpSaving} onChange={(event) => setOtpLimit((current) => ({ ...current, windowMinutes: Number(event.target.value) }))} className={`${inputClass} mt-[5px]`} />
-          </label>
-          <button type="button" onClick={saveOtpLimit} disabled={otpLoading || otpSaving || !otpLimitValid || !otpLimitChanged} className="flex h-[28px] items-center gap-[5px] rounded-[5px] border border-[#233D4D] bg-[#233D4D] px-[12px] text-[9.5px] font-semibold text-white hover:bg-[#1b3140] disabled:opacity-40">
-            <Save className="h-[11px] w-[11px]" /> {otpSaving ? "Saving…" : "Save OTP limit"}
-          </button>
-          {otpLoading && <span className="text-[9px] text-[#6c7587]">Loading…</span>}
-          {otpNotice && <span className="inline-flex items-center gap-[5px] text-[9px] font-semibold text-[#166b40]"><ShieldCheck className="h-[11px] w-[11px]" />{otpNotice}</span>}
-          {otpError && <p role="alert" className="w-full text-[9px] font-semibold text-red-600">{otpError}</p>}
-          {!otpLimitValid && <p role="alert" className="w-full text-[9px] font-semibold text-red-600">Messages must be 1–1000 and minutes 1–1440.</p>}
-        </div>
-      </section>
       <div className="mb-[10px] grid grid-cols-2 gap-[8px] xl:grid-cols-4">
         {cards.map((item) => {
           const Icon = item.icon;
@@ -268,6 +247,72 @@ export default function IpBlockLimitsPage() {
           );
         })}
       </div>
+
+      <section className="mb-[10px] w-full overflow-hidden rounded-[8px] border border-[#e8e5df] bg-white">
+        <div className="flex flex-wrap items-center gap-[12px] px-[16px] py-[10px]">
+          <div className="min-w-[240px] flex-1">
+            <h2 className="text-[11.5px] font-bold text-[#263148]">WhatsApp OTP messages per phone</h2>
+            <p className="mt-[2px] text-[9px] font-medium text-[#6c7587]">
+              Limit how many OTP messages one phone number can request within a rolling window.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-end justify-end gap-[10px]">
+            <label className="block w-[120px] text-[9px] font-semibold text-[#414b5e]">
+              Messages allowed
+              <input
+                type="number"
+                min={1}
+                max={1000}
+                value={otpLimit.maxMessages}
+                disabled={otpLoading || otpSaving}
+                onChange={(event) => setOtpLimit((current) => ({ ...current, maxMessages: Number(event.target.value) }))}
+                className={`${inputClass} mt-[4px]`}
+              />
+            </label>
+            <label className="block w-[120px] text-[9px] font-semibold text-[#414b5e]">
+              Within minutes
+              <input
+                type="number"
+                min={1}
+                max={1440}
+                value={otpLimit.windowMinutes}
+                disabled={otpLoading || otpSaving}
+                onChange={(event) => setOtpLimit((current) => ({ ...current, windowMinutes: Number(event.target.value) }))}
+                className={`${inputClass} mt-[4px]`}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={saveOtpLimit}
+              disabled={otpLoading || otpSaving || !otpLimitValid || !otpLimitChanged}
+              className="flex h-[28px] items-center gap-[5px] rounded-[5px] border border-[#233D4D] bg-[#233D4D] px-[12px] text-[9.5px] font-semibold text-white hover:bg-[#1b3140] disabled:opacity-40"
+            >
+              <Save className="h-[11px] w-[11px]" /> {otpSaving ? "Saving…" : "Save OTP limit"}
+            </button>
+          </div>
+        </div>
+        {(otpLoading || otpNotice || otpError || !otpLimitValid) && (
+          <div className="flex flex-wrap items-center justify-end gap-[10px] border-t border-[#f0f0ec] px-[16px] py-[6px]">
+            {otpLoading && <span className="text-[9px] text-[#6c7587]">Loading…</span>}
+            {otpNotice && (
+              <span className="inline-flex items-center gap-[5px] text-[9px] font-semibold text-[#166b40]">
+                <ShieldCheck className="h-[11px] w-[11px]" />
+                {otpNotice}
+              </span>
+            )}
+            {otpError && (
+              <p role="alert" className="text-[9px] font-semibold text-red-600">
+                {otpError}
+              </p>
+            )}
+            {!otpLimitValid && (
+              <p role="alert" className="text-[9px] font-semibold text-red-600">
+                Messages must be 1–1000 and minutes 1–1440.
+              </p>
+            )}
+          </div>
+        )}
+      </section>
 
       {/* RULES */}
       <div className="mb-[10px] flex min-w-0 flex-col overflow-hidden border border-[#e8e5df] bg-white">
