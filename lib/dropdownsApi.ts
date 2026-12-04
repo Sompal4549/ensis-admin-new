@@ -1,38 +1,5 @@
 import { api } from "./api";
 
-export interface DropdownListInfo {
-  key: string;
-  name: string;
-  group: string;
-  usedIn: string[];
-  parent?: string;
-  parentName?: string;
-  total: number;
-  active: number;
-  /** Admin who last changed this list's options, and when (null until someone does) */
-  updatedBy?: string | null;
-  updatedAt?: string | null;
-}
-
-export interface DropdownOption {
-  _id: string;
-  list: string;
-  label: string;
-  value: string;
-  parentValue: string;
-  order: number;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export type DropdownOptionInput = {
-  label: string;
-  value?: string;
-  parentValue?: string;
-  isActive?: boolean;
-};
-
 export interface CustomCity {
   _id: string;
   countryCode: string;
@@ -48,20 +15,8 @@ export interface LocationItem {
   stateCode?: string;
 }
 
-// api.get memoises GETs for a moment; the timestamp keeps lists fresh after a change.
+// api.get memoises GETs for a moment; the timestamp keeps locations fresh after a change.
 const fresh = () => `_=${Date.now()}`;
-
-export const dropdownsApi = {
-  lists: () => api.get<DropdownListInfo[]>(`/dropdowns/admin/lists?${fresh()}`),
-  options: (list: string) =>
-    api.get<DropdownOption[]>(`/dropdowns/admin/options?list=${encodeURIComponent(list)}&${fresh()}`),
-  create: (list: string, data: DropdownOptionInput) =>
-    api.post<DropdownOption>("/dropdowns/admin/options", { list, ...data }),
-  update: (id: string, data: Partial<DropdownOptionInput>) => api.patch<DropdownOption>(`/dropdowns/admin/options/${id}`, data),
-  remove: (id: string) => api.delete<null>(`/dropdowns/admin/options/${id}`),
-  reorder: (list: string, ids: string[]) =>
-    api.put<DropdownOption[]>(`/dropdowns/admin/lists/${encodeURIComponent(list)}/order`, { ids }),
-};
 
 export const locationsApi = {
   countries: () => api.get<LocationItem[]>("/crm-countries"),
