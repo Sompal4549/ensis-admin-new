@@ -25,7 +25,7 @@ export interface ChatMessage {
 }
 
 export interface ChatRequest {
-  type: "stall-quotation" | "sales-callback";
+  type: "stall-quotation" | "sales-callback" | "turnkey-quotation" | "technical-query";
   stallSize?: string;
   company?: string;
   preferredTime?: string;
@@ -89,7 +89,7 @@ export interface ChatSummary {
   source?: "chat" | "manual";
   manual?: { channel?: string; category?: InboxCategory; type?: string; topic?: string; detail?: string };
   workflow?: ChatWorkflow;
-  booking?: { status: string; paid: boolean };
+  booking?: { status: string; paid: boolean; standName?: string; [key: string]: unknown };
   createdAt: string;
   updatedAt: string;
   messageCount: number;
@@ -166,6 +166,15 @@ export const chatbotApi = {
   },
   saveWorkflow: (items: WorkflowUpdate[]) => api.put<{ matched: number; modified: number }>("/admin/chats/workflow", { items }),
   createManual: (enquiry: NewManualEnquiry) => api.post<{ id: string; createdAt: string }>("/admin/chats/manual", enquiry),
+  getStats: () => api.get<unknown>("/chatbot/stats"),
+  getConversations: (page = 1, limit = 20) => api.get<unknown>(`/chatbot/conversations?page=${page}&limit=${limit}`),
+  message: (data: {
+    message: string;
+    history?: { role: "user" | "assistant"; content: string }[];
+    userName?: string;
+    language?: string;
+    sessionId?: string;
+  }) => api.post<{ reply: string; provider: string }>("/chatbot/message", data),
 };
 
 /* ─── AI Training Types & API ─── */

@@ -28,15 +28,15 @@ type MessageSet = { welcomeGreeting: string; welcomeMessage: string; closingGree
 
 const MESSAGES: Record<"en" | "hi", MessageSet> = {
   en: {
-    welcomeGreeting: "Namaste! 🙏",
-    welcomeMessage: "I’m Ensis Advisor, your wellness space assistant. How can I help with your Ayurvedic clinic, Panchkarma centre or equipment needs today?",
-    closingGreeting: "Thank you for contacting Ensis. Namaste! 🙏",
+    welcomeGreeting: "Namo Gange Namaskar! 🙏",
+    welcomeMessage: "I’m Ensis Mitra, your expo assistant. How can I help you today?",
+    closingGreeting: "Namo Gange Namaste! 🙏",
     unknownAnswer: "I don’t have a verified answer yet. Would you like help from our team?",
   },
   hi: {
-    welcomeGreeting: "नमस्ते! 🙏",
-    welcomeMessage: "मैं Ensis Advisor हूँ, आपका एक्सपो सहायक। मैं आपकी क्या मदद कर सकता हूँ?",
-    closingGreeting: "Ensis से संपर्क करने के लिए धन्यवाद। नमस्ते! 🙏",
+    welcomeGreeting: "नमो गंगे नमस्कार! 🙏",
+    welcomeMessage: "मैं Ensis Mitra हूँ, आपका एक्सपो सहायक। मैं आपकी क्या मदद कर सकता हूँ?",
+    closingGreeting: "नमो गंगे नमस्ते! 🙏",
     unknownAnswer: "मेरे पास अभी इसका पक्का जवाब नहीं है। क्या आप हमारी टीम से मदद लेना चाहेंगे?",
   },
 };
@@ -86,7 +86,7 @@ const MESSAGE_LABELS: Record<keyof MessageSet, string> = {
 
 /** What "Save Draft" stores (the server reads identity, enabled, messages and team) */
 type SavedSettings = {
-  /** avatar: uploaded image URL (the Ensis Advisor logo when empty) */
+  /** avatar: uploaded image URL (the Ensis Mitra logo when empty) */
   identity: { name: string; subtitle: string; launcher: string; avatar?: string };
   languages: Language[];
   defaultLang: Language;
@@ -100,7 +100,7 @@ type SavedSettings = {
 export default function SettingsTab({ onChange, onOpenHistory, notify, ref }: Props) {
   const saved = useDraftSection<SavedSettings>("settings");
   const store = useContext(ManagerStoreContext);
-  const [identity, setIdentity] = useState(saved?.identity ?? { name: "Ensis Advisor", subtitle: "Ensis Wellness Assistant", launcher: "Ask Ensis Advisor" });
+  const [identity, setIdentity] = useState(saved?.identity ?? { name: "Ensis Mitra", subtitle: "Ensis Wellness Assistant", launcher: "Ask Ensis Mitra" });
   const [avatar, setAvatar] = useState(saved?.identity?.avatar || LOGO);
   const [uploading, setUploading] = useState(false);
   const [languages, setLanguages] = useState<Language[]>(saved?.languages ?? [...LANGUAGES]);
@@ -184,7 +184,7 @@ export default function SettingsTab({ onChange, onOpenHistory, notify, ref }: Pr
       <div className="flex min-h-0 flex-col gap-[10px]">
         <div className={`${cardClass} px-[16px] pb-[8px] pt-[7px]`}>
           <p className={titleClass}>Identity &amp; Appearance</p>
-          <p className={subClass}>Set how Ensis Advisor appears to visitors.</p>
+          <p className={subClass}>Set how Ensis Mitra appears to visitors.</p>
 
           <div className="mt-[6px] grid grid-cols-[132px_1fr] gap-x-[16px]">
             <div className="flex flex-col items-center gap-[6px]">

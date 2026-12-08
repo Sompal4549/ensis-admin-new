@@ -137,13 +137,13 @@ const initialsOf = (name: string) =>
 /** Topic of a chat from its quotation / callback request, else from the first question */
 const chatTopic = (c: ChatSummary) => {
   const request = c.requests?.[c.requests.length - 1];
-  if (request) return request.type === "sales-callback" ? "Callback Request" : "Pricing & Quotation";
+  if (request) return request.type === "sales-callback" ? "Callback Request" : "Stall Booking";
   const q = (c.firstQuestion?.content || "").toLowerCase();
-  if (/price|cost|quot|rate|budget|kitn/.test(q)) return "Pricing & Quotation";
-  if (/turnkey|setup|clinic|centre|center|resort|layout/.test(q)) return "Turnkey Setup";
-  if (/consult|training|sop|vaidya/.test(q)) return "Consultancy";
-  if (/warrant|repair|service|install|ship|deliver/.test(q)) return "Warranty & Support";
-  if (/droni|table|shirodhara|steam|swedana|vessel|product|equipment|द्रोणी/.test(q)) return "Product Enquiry";
+  if (/sponsor/.test(q)) return "Sponsorship";
+  if (/partner/.test(q)) return "Partnership";
+  if (/stall|booth|space|exhibit|स्टॉल/.test(q)) return "Stall Booking";
+  if (/regist/.test(q)) return "Registration";
+  if (/buyer|seller/.test(q)) return "Buyer–Seller Meet";
   return q ? "General Enquiry" : "Chatbot Visit";
 };
 
@@ -940,7 +940,7 @@ export default function ChatbotInboxPage() {
       <div className="flex items-center justify-between gap-x-3 pb-[14px]">
         <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-[12px]">
-            <p className="min-w-0 truncate text-[17.5px] font-medium text-[#334155]">Ensis Advisor — conversations, enquiries &amp; team follow-ups</p>
+            <p className="min-w-0 truncate text-[17.5px] font-medium text-[#334155]">Ensis Mitra — conversations, enquiries &amp; team follow-ups</p>
             <span
               title="Records are live website chats and hand-added enquiries. Assignment, status, follow-ups and notes are saved."
               className="inline-flex shrink-0 items-center gap-[6px] whitespace-nowrap rounded-[6px] border border-[#cfe9d6] bg-[#eefaf1] px-[11px] py-[4px] text-[13.4px] font-medium text-[#15803d]"

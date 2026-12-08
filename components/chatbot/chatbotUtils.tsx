@@ -54,7 +54,6 @@ export function avatarColor(seed?: string): string {
   return AVATAR_COLORS[h % AVATAR_COLORS.length];
 }
 
-/** "https://ensis.in/registration/book-a-stand?x=1" → "/registration/book-a-stand" */
 export function pagePath(url?: string): string {
   if (!url) return "—";
   try {

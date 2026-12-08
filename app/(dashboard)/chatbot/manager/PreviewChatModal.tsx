@@ -50,7 +50,7 @@ export default function PreviewChatModal({ open, buttons, hindi, onClose }: Prop
 
   const welcome = (): Message => ({
     from: "bot",
-    text: lang === "hi" ? "नमस्ते! 🙏\nमैं आपकी क्या मदद कर सकता हूँ?" : "Namaste! 🙏\nHow can I help you today?",
+    text: lang === "hi" ? "नमो गंगे नमस्कार! 🙏\nमैं आपकी क्या मदद कर सकता हूँ?" : "Namo Gange Namaskar! 🙏\nHow can I help you today?",
     pills: menuPills(),
   });
   const shown = messages ?? [welcome()];
@@ -132,10 +132,10 @@ export default function PreviewChatModal({ open, buttons, hindi, onClose }: Prop
         {/* Header */}
         <div className="flex h-[56px] shrink-0 items-center gap-[12px] bg-gradient-to-br from-[#1f6b2a] to-[#14532d] px-[16px] text-white">
           <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full bg-white shadow-md ring-[3px] ring-white/25">
-            <Image src={LOGO} alt="Ensis Advisor" width={64} height={64} className="h-[30px] w-[30px] object-contain" />
+            <Image src={LOGO} alt="Ensis Mitra" width={64} height={64} className="h-[30px] w-[30px] object-contain" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[17px] font-semibold leading-tight">Ensis Advisor</p>
+            <p className="text-[17px] font-semibold leading-tight">Ensis Mitra</p>
             <p className="text-[12.5px] text-white/85">Draft preview — not live</p>
           </div>
           <div className="flex overflow-hidden rounded-[6px] border border-white/30 text-[12.5px]">

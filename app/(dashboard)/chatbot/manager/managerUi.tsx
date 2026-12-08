@@ -55,8 +55,8 @@ export function Select<T extends string>({
   );
 }
 
-/** Same Ensis Advisor logo as the website chatbot (copied from organic_frontend/public) */
-export const LOGO = "/ensis-logo.webp";
+/** Same Ensis Mitra logo as the website chatbot (copied from organic_frontend/public) */
+export const LOGO = "/organic-mitra-logo.png";
 
 export const BotAvatar = ({ size = 34 }: { size?: number }) => (
   <span

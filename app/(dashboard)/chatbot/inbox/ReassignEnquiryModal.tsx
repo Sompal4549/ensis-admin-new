@@ -12,7 +12,7 @@ import { ArrowRight, ChevronDown, Info, UserRound, Users, X } from "lucide-react
  */
 
 /** Same teams as the Chatbot Manager's Forms & Routing */
-export const INBOX_TEAMS = ["Sales Team", "Turnkey Projects Team", "Consultancy Team", "Support Team", "HR Team", "Team Lead", "Admin"] as const;
+export const INBOX_TEAMS = ["Sales Team", "Registration Team", "Buyer Team", "HR Team", "Team Lead", "Admin"] as const;
 const TEAMS = INBOX_TEAMS;
 
 /** A staff member records can be assigned to, with how many open records they hold */
@@ -27,12 +27,12 @@ export type EnquiryRef = { id: number; name: string; topic: string; detail: stri
 
 /** Usual team for each inbox topic, when the record has no team yet */
 const TOPIC_TEAM: Record<string, (typeof TEAMS)[number]> = {
-  "Product Enquiry": "Sales Team",
+  "Stall Booking": "Sales Team",
   "Callback Request": "Sales Team",
-  "Pricing & Quotation": "Sales Team",
-  "Turnkey Setup": "Turnkey Projects Team",
-  Consultancy: "Consultancy Team",
-  "Warranty & Support": "Support Team",
+  Sponsorship: "Sales Team",
+  Partnership: "Sales Team",
+  Registration: "Registration Team",
+  "Buyer–Seller Meet": "Buyer Team",
 };
 const teamOf = (e: EnquiryRef | null): (typeof TEAMS)[number] =>
   (TEAMS as readonly string[]).includes(e?.team ?? "") ? (e!.team as (typeof TEAMS)[number]) : (TOPIC_TEAM[e?.topic ?? ""] ?? "Admin");

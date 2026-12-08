@@ -38,7 +38,7 @@ import { resolveRange, type RangeKey } from "@/components/chatbot/DateRangeFilte
 
 const DATE_RANGES = ["Today", "Last 7 Days", "Last 30 Days", "This Month", "All Time"] as const;
 const TEAMS = ["All Teams", ...INBOX_TEAMS] as const;
-const TOPICS = ["All Topics", "Product Enquiry", "Turnkey Setup", "Consultancy", "Other"] as const;
+const TOPICS = ["All Topics", "Stall Booking", "Sponsorship", "Partnership", "Other"] as const;
 const TABS = ["Enquiry Outcomes", "Team Performance", "Feedback & Complaints"] as const;
 const RANGE_KEY: Record<(typeof DATE_RANGES)[number], RangeKey> = {
   Today: "today",
@@ -52,11 +52,11 @@ type Topic = Exclude<(typeof TOPICS)[number], "All Topics">;
 
 /** Topic of a chat from its quotation / callback requests, else from the first question */
 const topicOf = (c: ChatSummary): Topic => {
-  if (c.requests?.length) return "Product Enquiry";
+  if (c.requests?.length) return "Stall Booking";
   const q = (c.firstQuestion?.content || "").toLowerCase();
-  if (/turnkey|setup|clinic|centre|center|resort|layout/.test(q)) return "Turnkey Setup";
-  if (/consult|training|sop|vaidya/.test(q)) return "Consultancy";
-  if (/droni|table|shirodhara|steam|swedana|vessel|product|equipment|द्रोणी/.test(q)) return "Product Enquiry";
+  if (/sponsor/.test(q)) return "Sponsorship";
+  if (/partner/.test(q)) return "Partnership";
+  if (/stall|booth|book|space|exhibit|स्टॉल/.test(q)) return "Stall Booking";
   return "Other";
 };
 
@@ -105,16 +105,16 @@ const SUMMARY: { key: SummaryKey; title: string; icon: LucideIcon | typeof Excla
 
 type OutcomeRow = { topic: string; leads: number; contacted: number; quotations: number | null; bookings: number | null };
 
-/** Leads = verified chat leads, Contacted = WhatsApp follow-up sent, Quotations = quotation requests */
+/** Leads = verified chat leads, Contacted = WhatsApp follow-up sent, Quotations = stall quotation requests */
 const liveOutcomes = (chats: ChatSummary[]): OutcomeRow[] =>
-  (["Product Enquiry", "Turnkey Setup", "Consultancy", "Other"] as Topic[]).map((topic) => {
+  (["Stall Booking", "Sponsorship", "Partnership", "Other"] as Topic[]).map((topic) => {
     const leads = chats.filter((c) => c.lead?.phone && topicOf(c) === topic);
-    const quotations = leads.reduce((n, c) => n + (c.requests || []).filter((r) => r.type === "stall-quotation").length, 0);
+    const quotations = leads.reduce((n, c) => n + (c.requests || []).filter((r) => (r.type as string) === "stall-quotation" || (r.type as string) === "turnkey-quotation").length, 0);
     return {
       topic,
       leads: leads.length,
       contacted: leads.filter((c) => c.whatsappSentAt).length,
-      quotations: topic === "Product Enquiry" ? quotations : null,
+      quotations: topic === "Stall Booking" ? quotations : null,
       // Book a Stand registrations made with the lead's number and paid
       bookings: leads.filter((c) => c.booking?.paid).length,
     };
@@ -566,7 +566,7 @@ export default function ChatbotReportsPage() {
           </span>
           <span className="text-right text-[11.6px] leading-snug">
             Response times use configured working hours. Feedback reflects submitted ratings only.
-            <br />© 2026 Ensis. All rights reserved.
+            <br />© 2026 Ensis Wellness. All rights reserved.
           </span>
         </div>
       </div>

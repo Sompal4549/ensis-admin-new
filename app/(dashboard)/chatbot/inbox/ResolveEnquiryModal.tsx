@@ -23,18 +23,18 @@ const CHANNELS = ["Website chat", "WhatsApp", "Email", "SMS"] as const;
 /** Outcomes and default texts per inbox category */
 const PRESETS: Record<string, { outcomes: string[]; summary: string; issue: string }> = {
   support: {
-    outcomes: ["Support issue fixed", "Information shared", "Referred to team"],
-    summary: "Support request resolved and confirmation shared with the customer.",
-    issue: "support request",
+    outcomes: ["Registration issue fixed", "Information shared", "Referred to team"],
+    summary: "Visitor registration completed successfully. Confirmation shared with the visitor.",
+    issue: "registration issue",
   },
   lead: {
-    outcomes: ["Quotation shared", "Order confirmed", "Not interested", "Referred to team"],
+    outcomes: ["Quotation shared", "Booking confirmed", "Not interested", "Referred to team"],
     summary: "Quotation shared and next steps confirmed with the visitor.",
     issue: "enquiry",
   },
   enquiry: {
-    outcomes: ["Information shared", "Catalogue sent", "Referred to team"],
-    summary: "Requested product and setup details shared with the customer.",
+    outcomes: ["Information shared", "Registration link sent", "Referred to team"],
+    summary: "Requested participation details shared with the visitor.",
     issue: "enquiry",
   },
   complaint: {
@@ -90,7 +90,7 @@ export default function ResolveEnquiryModal({ enquiry, onClose, onResolve }: Pro
   const [sendUpdate, setSendUpdate] = useState(true);
   // Starts on a channel the visitor can actually be reached on
   const [channel, setChannel] = useState<(typeof CHANNELS)[number]>(enquiry?.mobile ? "WhatsApp" : enquiry?.email ? "Email" : "Website chat");
-  const [message, setMessage] = useState(`Your ${preset.issue} has been resolved. Please contact us here if you need further help.\n\nTeam Ensis`);
+  const [message, setMessage] = useState(`Your ${preset.issue} has been resolved. Please contact us here if you need further help.\n\nNamo Gange Namaste!`);
   const [requestFeedback, setRequestFeedback] = useState(false);
   const [error, setError] = useState("");
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -117,7 +117,7 @@ export default function ResolveEnquiryModal({ enquiry, onClose, onResolve }: Pro
     const text = `${message.trim()}${requestFeedback ? "\n\nHow was your experience with us? Please reply with your feedback." : ""}`;
     // Opens the message ready to send from your WhatsApp / mail / SMS app
     if (sendUpdate && channel === "WhatsApp") window.open(`https://wa.me/91${mobile}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
-    if (sendUpdate && channel === "Email") window.open(`mailto:${enquiry.email}?subject=${encodeURIComponent(`Your ${enquiry.type.toLowerCase()} — Ensis`)}&body=${encodeURIComponent(text)}`, "_blank");
+    if (sendUpdate && channel === "Email") window.open(`mailto:${enquiry.email}?subject=${encodeURIComponent(`Your ${enquiry.type.toLowerCase()} — Ensis Wellness`)}&body=${encodeURIComponent(text)}`, "_blank");
     if (sendUpdate && channel === "SMS") window.open(`sms:+91${mobile}?body=${encodeURIComponent(text)}`, "_blank");
     onResolve({ status, outcome, summary: summary.trim(), sendUpdate, channel, message: text, requestFeedback });
   };

@@ -77,9 +77,9 @@ type MenuButton = {
   target: string;
 };
 
-/** Where Open Form / Talk to Team buttons send the visitor: Quotation and Callback open the chat's forms, Free Layout Request asks for a 2D layout, Talk to Team shows the sales options */
-const FORM_TARGETS = ["Quotation Request", "Callback Request", "Free Layout Request"];
-const TEAM_TARGETS = ["Sales Team", "Turnkey Projects Team", "Consultancy Team", "Support Team", "Admin"];
+/** Where Open Form / Talk to Team buttons send the visitor: on the website, Quotation and Callback open the chat's forms, Visitor Registration links to its page, Talk to Team shows the sales options */
+const FORM_TARGETS = ["Quotation Request", "Callback Request", "Visitor Registration"];
+const TEAM_TARGETS = ["Sales Team", "Registration Team", "Buyer Team", "Team Lead", "Admin"];
 
 /** What a button needs before it can be saved; returns the first problem or "" */
 function problemWith(b: MenuButton) {
@@ -87,7 +87,7 @@ function problemWith(b: MenuButton) {
   if (!b.reply.trim()) return "Add the reply message.";
   if (b.action === "Show Options" && !b.options.some((o) => o.trim())) return "Add at least one next option, or change the action.";
   if (b.action === "Show Options" && b.options.some((o) => !o.trim())) return "Fill in or remove the empty option.";
-  if (b.action === "Open Link" && !/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(b.target.trim())) return "Enter a valid link, e.g. ensis.in/products.";
+  if (b.action === "Open Link" && !/^(https?:\/\/)?[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(b.target.trim())) return "Enter a valid link, e.g. ensiswellness.com/visit.";
   if ((b.action === "Open Form" || b.action === "Talk to Team") && !b.target) return `Choose a ${b.action === "Open Form" ? "form" : "team"}.`;
   return "";
 }
@@ -97,35 +97,35 @@ const same = (a: MenuButton | undefined, b: MenuButton) => !!a && JSON.stringify
 const INITIAL_BUTTONS: MenuButton[] = [
   {
     id: 1,
-    label: "Explore Products",
-    hindi: "प्रोडक्ट्स देखें",
+    label: "Book a Stall",
+    hindi: "स्टॉल बुक करें",
     action: "Show Options",
-    nextStep: "Product Options",
+    nextStep: "Stall Options",
     active: true,
     reply: "Happy to help! What would you like to explore?",
-    options: ["Panchkarma Droni", "Shirodhara Units", "Steam Chambers", "Get Quotation"],
+    options: ["Stall Sizes", "Stall Pricing", "Get Brochure", "Talk to Sales"],
     target: "",
   },
   {
     id: 2,
-    label: "Turnkey Clinic Setup",
-    hindi: "टर्नकी क्लिनिक सेटअप",
+    label: "Visit the Expo",
+    hindi: "एक्सपो देखने आएं",
     action: "Show Answer",
-    nextStep: "Turnkey Information",
+    nextStep: "Visitor Information",
     active: true,
-    reply: "Ensis designs and delivers complete Ayurvedic clinics, Panchkarma centres and wellness spas — from space planning and 2D/3D layouts to interiors, equipment and on-site installation.",
+    reply: "Visitor registration is free. Here is how to register.",
     options: [],
     target: "",
   },
   {
     id: 3,
-    label: "Consultancy",
-    hindi: "परामर्श",
+    label: "MSME / PMS Support",
+    hindi: "MSME / PMS सहायता",
     action: "Show Options",
-    nextStep: "Consultancy Guidance",
+    nextStep: "PMS Guidance",
     active: true,
-    reply: "Our consultants help Vaidyas and clinic owners plan the right setup.",
-    options: ["Clinic Planning", "Therapist Training", "Talk to Team"],
+    reply: "Here is the support available for eligible exhibitors.",
+    options: ["Eligibility", "Documents", "Talk to Team"],
     target: "",
   },
   {
@@ -136,7 +136,7 @@ const INITIAL_BUTTONS: MenuButton[] = [
     nextStep: "Additional Topics",
     active: true,
     reply: "Here are some more topics I can help with.",
-    options: ["Warranty & Shipping", "Projects & Clients", "Contact Us"],
+    options: ["Buyer–Seller Meet", "Conference", "Sponsorship"],
     target: "",
   },
 ];
@@ -144,10 +144,10 @@ const INITIAL_BUTTONS: MenuButton[] = [
 /** Hindi preview text for the reply and next options of the sample buttons */
 const HINDI: Record<string, string> = {
   "Happy to help! What would you like to explore?": "ज़रूर! आप क्या जानना चाहेंगे?",
-  "Panchkarma Droni": "पंचकर्म द्रोणी",
-  "Shirodhara Units": "शिरोधारा यूनिट",
-  "Steam Chambers": "स्टीम चैंबर",
-  "Get Quotation": "कोटेशन पाएं",
+  "Stall Sizes": "स्टॉल साइज़",
+  "Stall Pricing": "स्टॉल की कीमत",
+  "Get Brochure": "ब्रोशर पाएं",
+  "Talk to Sales": "सेल्स टीम से बात करें",
 };
 
 const TABS: { label: string; icon: LucideIcon }[] = [
@@ -224,19 +224,19 @@ function ManagerEditor({ initial, onReload }: { initial: ManagerData; onReload: 
   const { ref, zoom } = useFitWidth();
   const [tab, setTab] = useState(TABS[0].label);
   const [initialButtons] = useState<MenuButton[]>(() => {
-    const saved = initial.draft.buttons as MenuButton[] | undefined;
+    const saved = initial?.draft?.buttons as MenuButton[] | undefined;
     return saved?.length ? saved : INITIAL_BUTTONS;
   });
   const [buttons, setButtons] = useState(initialButtons);
-  const [selectedId, setSelectedId] = useState(initialButtons[0].id);
-  const [draft, setDraft] = useState<MenuButton>(initialButtons[0]);
+  const [selectedId, setSelectedId] = useState(initialButtons?.[0]?.id ?? 1);
+  const [draft, setDraft] = useState<MenuButton>(initialButtons?.[0] ?? INITIAL_BUTTONS[0]);
   const [lang, setLang] = useState<"en" | "hi">("en");
-  const [published, setPublished] = useState({ version: initial.versions[0]?.minor ?? 0, pending: initial.pending });
-  const [changes, setChanges] = useState(initial.changes);
+  const [published, setPublished] = useState({ version: initial?.versions?.[0]?.minor ?? 0, pending: initial?.pending ?? false });
+  const [changes, setChanges] = useState(initial?.changes ?? { buttons: 0, answers: 0, sources: 0, forms: 0, settings: 0 });
   const [publishing, setPublishing] = useState(false);
   // Publish popup (null = closed) and the sample version list, newest (live) first
   const [publishTab, setPublishTab] = useState<PublishTab | null>(null);
-  const [versions, setVersions] = useState<Version[]>(() => initial.versions.map(toVersion));
+  const [versions, setVersions] = useState<Version[]>(() => (initial?.versions || []).map(toVersion));
 
   // Toasts and confirm popups shared by every tab
   const [toast, setToast] = useState<Toast | null>(null);
@@ -434,7 +434,7 @@ function ManagerEditor({ initial, onReload }: { initial: ManagerData; onReload: 
     previewListRef.current?.scrollTo({ top: previewListRef.current.scrollHeight, behavior: "smooth" });
   }, [preview]);
 
-  const welcomeText = lang === "hi" ? "नमस्ते! 🙏\nमैं आपकी क्या मदद कर सकता हूँ?" : "Namaste! 🙏\nHow can I help you today?";
+  const welcomeText = lang === "hi" ? "नमो गंगे नमस्कार! 🙏\nमैं आपकी क्या मदद कर सकता हूँ?" : "Namo Gange Namaskar! 🙏\nHow can I help you today?";
   const menuPills = () => activeButtons.map((b) => ({ label: label(b), run: () => pressPreview(b) }));
   const backToMenu = () => ({
     label: lang === "hi" ? "↩ मुख्य मेनू" : "↩ Main menu",
@@ -502,7 +502,7 @@ function ManagerEditor({ initial, onReload }: { initial: ManagerData; onReload: 
         <div className="flex items-center justify-between gap-x-3">
           <div className="flex min-w-0 items-center gap-[14px]">
             <p className="min-w-0 truncate text-[17.5px] font-medium text-[#334155]">
-              {tab === "AI Knowledge & Answers" ? "Control Ensis Advisor’s knowledge and responses" : "Control buttons, answers and the visitor journey"}
+              {tab === "AI Knowledge & Answers" ? "Control Ensis Mitra’s knowledge and responses" : "Control buttons, answers and the visitor journey"}
             </p>
             <span
               title={initial.ai.configured ? `Replies come from OpenAI (${initial.ai.model}); the key is set in the backend .env` : "OPENAI_API_KEY is missing in the backend .env — the chatbot cannot reply"}
@@ -744,7 +744,7 @@ function ManagerEditor({ initial, onReload }: { initial: ManagerData; onReload: 
                       value={draft.target}
                       onChange={(e) => setDraft({ ...draft, target: e.target.value })}
                       maxLength={200}
-                      placeholder="e.g. ensis.in/turnkey"
+                      placeholder="e.g. ensiswellness.com/visitor-registration"
                       aria-label="Link URL"
                       aria-invalid={showErrors && !!problem && problem.includes("link")}
                       className={`${editInput} !h-[30px] ${showErrors && problem.includes("link") ? "!border-[#dc2626]" : ""}`}
@@ -881,10 +881,10 @@ function ManagerEditor({ initial, onReload }: { initial: ManagerData; onReload: 
                 {/* Chat header */}
                 <div className="flex h-[66px] shrink-0 items-center gap-[12px] bg-gradient-to-br from-[#1f6b2a] to-[#14532d] px-[16px] text-white">
                   <span className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full bg-white shadow-md ring-[3px] ring-white/25">
-                    <Image src={LOGO} alt="Ensis Advisor" width={64} height={64} className="h-[36px] w-[36px] object-contain" />
+                    <Image src={LOGO} alt="Ensis Mitra" width={64} height={64} className="h-[36px] w-[36px] object-contain" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[19.5px] font-semibold leading-tight">Ensis Advisor</p>
+                    <p className="text-[19.5px] font-semibold leading-tight">Ensis Mitra</p>
                     <p className="mt-[2px] text-[14.1px] text-white/90">Ensis Wellness Assistant</p>
                   </div>
                   <Minus className="h-[22px] w-[22px]" />
@@ -901,7 +901,7 @@ function ManagerEditor({ initial, onReload }: { initial: ManagerData; onReload: 
                     <BotAvatar />
                     <div>
                       <div className="rounded-[10px] bg-white px-[13px] py-[8px] text-[14.6px] leading-snug text-[#0f172a] shadow-sm">
-                        {lang === "hi" ? "नमस्ते! 🙏" : "Namaste! 🙏"}
+                        {lang === "hi" ? "नमो गंगे नमस्कार! 🙏" : "Namo Gange Namaskar! 🙏"}
                         <br />
                         {lang === "hi" ? "मैं आपकी क्या मदद कर सकता हूँ?" : "How can I help you today?"}
                       </div>

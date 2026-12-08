@@ -20,13 +20,13 @@ import ReviewQuestionModal, { type ReviewItem } from "./ReviewQuestionModal";
 
 /*
  * "Questions & Answers" tab of the Chatbot Manager. Answers are saved to the draft on the
- * server; once published, "Approved" answers are what Ensis Advisor answers with. The review
+ * server; once published, "Approved" answers are what Ensis Mitra answers with. The review
  * queue lists real questions the bot could not answer, and "Test Reply" asks the real bot.
  */
 
 // ─── Sample data ─────────────────────────────────────────────────────────────
 
-const TOPICS = ["Products", "Turnkey Setup", "Consultancy", "Pricing & Quotation", "Warranty & Shipping", "Company Information"] as const;
+const TOPICS = ["Event Information", "Stall Booking", "PMS Support", "Venue", "Booking", "Visitor Registration"] as const;
 type Topic = (typeof TOPICS)[number];
 
 const STATUSES = ["Approved", "Draft", "Needs Review"] as const;
@@ -49,51 +49,51 @@ type Answer = {
 const INITIAL_ANSWERS: Answer[] = [
   {
     id: 1,
-    question: "What products does Ensis make?",
-    topic: "Products",
+    question: "What are the expo dates?",
+    topic: "Event Information",
     status: "Approved",
-    phrases: ["Aap kya banate ho?", "Products list", "Do you make Droni?"],
+    phrases: ["Expo kab hai?", "Event dates?", "When is the expo?"],
     answer: {
-      en: "Ensis manufactures handcrafted solid teak Droni (Panchkarma tables), motorized and hydraulic Panchkarma tables, Shirodhara stands and vessels, and Swedana steam chambers.",
-      hi: "Ensis solid teak Droni (Panchkarma table), motorized aur hydraulic Panchkarma tables, Shirodhara stands aur vessels, aur Swedana steam chambers banata hai.",
+      en: "Ensis Wellness 2027 will be held from 19–21 February 2027 at Bharat Mandapam (Pragati Maidan), New Delhi.",
+      hi: "Ensis Wellness 2027, 19–21 February 2027 ko Bharat Mandapam (Pragati Maidan), New Delhi mein hoga.",
     },
     nextAction: "Open Website Page",
-    nextTarget: "Products",
+    nextTarget: "Event Information",
   },
   {
     id: 2,
-    question: "Do you set up complete Ayurvedic clinics?",
-    topic: "Turnkey Setup",
+    question: "How do I book a stall?",
+    topic: "Stall Booking",
     status: "Approved",
-    phrases: ["Clinic setup kaise hoga?", "Turnkey Panchkarma centre"],
+    phrases: ["Stall kaise book karein?", "Book a booth"],
     answer: {
-      en: "Yes. Ensis delivers turnkey Ayurvedic clinics, Panchkarma centres and wellness spas — space planning, 2D/3D layouts, interiors, equipment and on-site installation.",
-      hi: "Haan. Ensis turnkey Ayurvedic clinic, Panchkarma centre aur wellness spa banata hai — space planning, 2D/3D layout, interiors, equipment aur on-site installation.",
+      en: "You can book a stall from the Book a Stand page or ask our sales team for a quotation.",
+      hi: "Aap Book a Stand page se stall book kar sakte hain ya sales team se quotation le sakte hain.",
     },
     nextAction: "Open Website Page",
-    nextTarget: "Turnkey Solutions",
+    nextTarget: "Book a Stand",
   },
   {
     id: 3,
-    question: "What is the price of a Shirodhara stand?",
-    topic: "Pricing & Quotation",
+    question: "What documents are needed for PMS support?",
+    topic: "PMS Support",
     status: "Needs Review",
-    phrases: ["Shirodhara price"],
+    phrases: ["PMS documents"],
     answer: { en: "", hi: "" },
     nextAction: "Talk to Team",
-    nextTarget: "Sales Team",
+    nextTarget: "PMS Support Team",
   },
 ];
 
-const PAGES = ["Products", "Turnkey Solutions", "Consultancy", "Projects & Clients", "Contact Us"];
+const PAGES = ["Event Information", "Book a Stand", "Visitor Registration", "PMS Guidance", "Contact Us"];
 
 /** Choices for the second "Optional Next Action" dropdown, per action (sample lists) */
 const TARGETS: Record<NextAction, string[]> = {
   None: ["—"],
   "Open Website Page": PAGES,
-  "Show Options": ["Product Options", "Turnkey Information", "Consultancy Guidance", "Additional Topics"],
-  "Open Form": ["Quotation Request", "Callback Request", "Free Layout Request"],
-  "Talk to Team": ["Sales Team", "Turnkey Projects Team", "Consultancy Team", "Support Team"],
+  "Show Options": ["Stall Options", "Visitor Information", "PMS Guidance", "Additional Topics"],
+  "Open Form": ["Quotation Request", "Callback Request", "Visitor Registration"],
+  "Talk to Team": ["Sales Team", "Registration Team", "PMS Support Team", "Team Lead"],
 };
 
 /** What an answer needs before it can be saved; returns the first problem or "" */
@@ -105,12 +105,12 @@ type QueueItem = Omit<ReviewItem, "topic"> & { topic: Topic; action: "Add Answer
 /** Best-guess topic for a visitor's question */
 const guessTopic = (q: string): Topic => {
   const t = q.toLowerCase();
-  if (/price|cost|quot|rate|kitn|budget/.test(t)) return "Pricing & Quotation";
-  if (/warrant|ship|deliver|install/.test(t)) return "Warranty & Shipping";
-  if (/turnkey|setup|clinic|centre|center|resort|layout/.test(t)) return "Turnkey Setup";
-  if (/consult|training|sop|vaidya|doctor/.test(t)) return "Consultancy";
-  if (/droni|table|shirodhara|steam|swedana|product|vessel/.test(t)) return "Products";
-  return "Company Information";
+  if (/stall|booth|space|sq/.test(t)) return "Stall Booking";
+  if (/pms|msme|subsid/.test(t)) return "PMS Support";
+  if (/venue|parking|hall|mandapam|hotel|metro/.test(t)) return "Venue";
+  if (/regist|visitor|pass|ticket|entry/.test(t)) return "Visitor Registration";
+  if (/book|pay|refund|invoice/.test(t)) return "Booking";
+  return "Event Information";
 };
 
 const STATUS_PILL: Record<Status, string> = {
@@ -152,7 +152,7 @@ export default function QuestionsAnswersTab({ onChange, onOpenHistory, notify, r
       (savedAnswers ?? INITIAL_ANSWERS)[0] ?? {
         id: 1,
         question: "",
-        topic: "Company Information",
+        topic: "Event Information",
         status: "Draft",
         phrases: [],
         answer: { en: "", hi: "" },
@@ -184,7 +184,7 @@ export default function QuestionsAnswersTab({ onChange, onOpenHistory, notify, r
             topic: guessTopic(r.question),
             action: "Add Answer",
             asked: r.asked,
-            owner: "Ensis Team",
+            owner: "Expo Team",
             visitorMessage: r.visitorMessage,
             botReply: r.botReply,
           }))
@@ -198,7 +198,7 @@ export default function QuestionsAnswersTab({ onChange, onOpenHistory, notify, r
   // Queue item whose "Review Question" popup is open
   const [reviewId, setReviewId] = useState<number | null>(null);
   const reviewing = queue.find((x) => x.id === reviewId) ?? null;
-  const [test, setTest] = useState({ question: "Droni ki warranty kitni hai?", language: "Hinglish" });
+  const [test, setTest] = useState({ question: "Expo kab hai?", language: "Hinglish" });
   const [result, setResult] = useState<{ text: string; source: string } | null>(null);
   const [testing, setTesting] = useState(false);
 
@@ -258,7 +258,7 @@ export default function QuestionsAnswersTab({ onChange, onOpenHistory, notify, r
     });
   };
 
-  const startNew = (question = "", topic: Topic = "Company Information", status: Status = "Draft") =>
+  const startNew = (question = "", topic: Topic = "Event Information", status: Status = "Draft") =>
     guard(() => {
       const id = Math.max(0, ...answers.map((a) => a.id)) + 1;
       setSelectedId(id);
@@ -271,7 +271,7 @@ export default function QuestionsAnswersTab({ onChange, onOpenHistory, notify, r
     if (!saved) return;
     setConfirm({
       title: "Delete this answer?",
-      body: `“${saved.question}” will no longer be used by Ensis Advisor. The change goes live only after publishing.`,
+      body: `“${saved.question}” will no longer be used by Ensis Mitra. The change goes live only after publishing.`,
       confirmLabel: "Delete Answer",
       danger: true,
       run: () => {
@@ -285,7 +285,7 @@ export default function QuestionsAnswersTab({ onChange, onOpenHistory, notify, r
         } else {
           const id = saved.id + 1;
           setSelectedId(id);
-          setDraft({ id, question: "", topic: "Company Information", status: "Draft", phrases: [], answer: { en: "", hi: "" }, nextAction: "None", nextTarget: TARGETS.None[0] });
+          setDraft({ id, question: "", topic: "Event Information", status: "Draft", phrases: [], answer: { en: "", hi: "" }, nextAction: "None", nextTarget: TARGETS.None[0] });
         }
         setShowErrors(false);
         onChange();
@@ -311,7 +311,7 @@ export default function QuestionsAnswersTab({ onChange, onOpenHistory, notify, r
     const question = test.question.trim();
     if (!question || testing) return;
     setTesting(true);
-    setResult({ text: "Ensis Advisor is thinking…", source: "Draft (saved, not yet published)" });
+    setResult({ text: "Ensis Mitra is thinking…", source: "Draft (saved, not yet published)" });
     chatbotManagerApi
       .test({ question, language: test.language === "Hindi" ? "हिंदी" : test.language, mode: "draft" })
       .then((r) =>

@@ -21,8 +21,8 @@ type Props = {
   onKeep: (note: string) => void;
 };
 
-const CURRENT = "Ensis delivers turnkey Panchkarma centres in 30–45 days.";
-const ADDED = "On-site installation is done by Ensis engineers.";
+const CURRENT = "Visitors can register online to attend Ensis Wellness.";
+const ADDED = "Show your registration confirmation at entry.";
 
 export default function ReviewUpdateModal({ source, onClose, onApprove, onKeep }: Props) {
   const [note, setNote] = useState("");
@@ -42,7 +42,7 @@ export default function ReviewUpdateModal({ source, onClose, onApprove, onKeep }
 
   if (!source || typeof document === "undefined") return null;
 
-  const url = source.url ?? "ensis.in";
+  const url = source.url ?? "ensiswellness.com";
 
   return createPortal(
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 font-sans">

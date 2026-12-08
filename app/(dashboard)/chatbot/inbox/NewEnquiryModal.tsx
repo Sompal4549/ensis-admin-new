@@ -19,7 +19,7 @@ const TYPES = [
   { key: "complaint", label: "Complaint" },
 ] as const;
 
-const TOPICS = ["Product Enquiry", "Turnkey Setup", "Consultancy", "Pricing & Quotation", "Warranty & Support", "Response Delay", "Website Experience", "Other"] as const;
+const TOPICS = ["Stall Booking", "Registration", "Buyer–Seller Meet", "Sponsorship", "Response Delay", "Website Experience", "Other"] as const;
 const PRIORITIES = ["High", "Medium", "Low"] as const;
 const SOURCES = ["Phone call", "Walk-in", "Email", "WhatsApp", "Website chat"] as const;
 
@@ -75,7 +75,7 @@ export default function NewEnquiryModal({ open, owners, onClose, onCreate }: Pro
   const [mobile, setMobile] = useState("");
   const [email, setEmail] = useState("");
   const [category, setCategory] = useState<NewEnquiry["category"]>("enquiry");
-  const [topic, setTopic] = useState<(typeof TOPICS)[number]>("Product Enquiry");
+  const [topic, setTopic] = useState<(typeof TOPICS)[number]>("Stall Booking");
   const [detail, setDetail] = useState("");
   const [priority, setPriority] = useState<NewEnquiry["priority"]>("Medium");
   const [assignedTo, setAssignedTo] = useState("Unassigned");

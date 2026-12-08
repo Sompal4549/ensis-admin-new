@@ -48,7 +48,7 @@ type Props = {
 const v = (minor: number) => `v1.${minor}`;
 
 export default function PublishModal({ tab, onTabChange, onClose, versions, hasDraft, changes, publishing = false, onPublish, onRestore }: Props) {
-  const [note, setNote] = useState("Updated product options and answers.");
+  const [note, setNote] = useState("Updated stall options and visitor answers.");
   const [restored, setRestored] = useState<string | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const open = tab !== null;
@@ -141,7 +141,7 @@ export default function PublishModal({ tab, onTabChange, onClose, versions, hasD
               <X className="h-[18px] w-[18px]" />
             </button>
           </div>
-          <p className="mt-[2px] text-[13.5px] text-[#475569]">Review changes before updating Ensis Advisor.</p>
+          <p className="mt-[2px] text-[13.5px] text-[#475569]">Review changes before updating Ensis Mitra.</p>
 
           {/* Tabs */}
           <div className="mt-[6px] flex border-b border-[#e5e7eb]">

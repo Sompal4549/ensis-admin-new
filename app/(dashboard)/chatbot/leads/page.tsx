@@ -81,7 +81,7 @@ export default function ChatbotLeadsPage() {
             <div>
               <h1 className="text-[19px] font-bold leading-[1.15] tracking-[-0.018em] text-[#23471d]">Chatbot Leads</h1>
               <p className="mt-0.5 text-[9px] font-medium text-[#6c7587]">
-                Visitors who shared their details with Ensis Advisor · <span className="font-semibold text-[#166b40]">{rangeLabel(range)}</span>
+                Visitors who shared their details with Ensis Mitra · <span className="font-semibold text-[#166b40]">{rangeLabel(range)}</span>
               </p>
             </div>
           </div>

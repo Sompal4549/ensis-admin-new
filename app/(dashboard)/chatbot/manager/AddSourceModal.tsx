@@ -45,7 +45,7 @@ const KIND_TABS: { kind: SourceKind; label: string; icon: typeof Globe }[] = [
 ];
 
 /** Sample values shown when the popup opens on each tab */
-const DEFAULT_NAME: Record<SourceKind, string> = { web: "Ensis Website", pdf: "Ensis Product Catalogue", manual: "" };
+const DEFAULT_NAME: Record<SourceKind, string> = { web: "Expo Information", pdf: "Exhibitor Brochure 2027", manual: "" };
 const DEFAULT_TOPIC: Record<SourceKind, (typeof TOPICS)[number]> = { web: "General Information", pdf: "Exhibitors", manual: "General Information" };
 const DEFAULT_OWNER: Record<SourceKind, (typeof OWNERS)[number]> = { web: "Content Team", pdf: "Sales Team", manual: "Content Team" };
 
@@ -106,7 +106,7 @@ export default function AddSourceModal({ kind, onClose, onImport }: Props) {
   const [topic, setTopic] = useState<(typeof TOPICS)[number]>(DEFAULT_TOPIC[start]);
   const [owner, setOwner] = useState<(typeof OWNERS)[number]>(DEFAULT_OWNER[start]);
   // Website
-  const [url, setUrl] = useState("https://ensis.in/");
+  const [url, setUrl] = useState("https://ensiswellness.com/");
   const [frequency, setFrequency] = useState<(typeof FREQUENCIES)[number]>("Daily");
   const [includeLinked, setIncludeLinked] = useState(false);
   // Document
@@ -114,13 +114,13 @@ export default function AddSourceModal({ kind, onClose, onImport }: Props) {
   const [dragging, setDragging] = useState(false);
   // Text / FAQ
   const [textMode, setTextMode] = useState<"faq" | "text">("faq");
-  const [question, setQuestion] = useState("Do you provide warranty on Ensis equipment?");
+  const [question, setQuestion] = useState("When and where is Ensis Wellness 2027?");
   const [answerLang, setAnswerLang] = useState<"en" | "hi">("en");
   const [answer, setAnswer] = useState({
-    en: "Yes. Ensis equipment comes with a 5-year structural warranty, with Pan-India and global shipping and on-site installation.",
-    hi: "हाँ। Ensis उपकरणों पर 5 साल की स्ट्रक्चरल वारंटी है, साथ में पूरे भारत और विदेश में शिपिंग और ऑन-साइट इंस्टॉलेशन।",
+    en: "Ensis Wellness 2027 will be held from 19–21 February 2027 at Bharat Mandapam, New Delhi.",
+    hi: "भारत ऑर्गेनिक एक्सपो 2027, 19–21 फ़रवरी 2027 को भारत मंडपम, नई दिल्ली में होगा।",
   });
-  const [phrases, setPhrases] = useState(["Warranty kitni hai?", "Is there a warranty?"]);
+  const [phrases, setPhrases] = useState(["Expo kab hai?", "Where is the expo?"]);
   const [newPhrase, setNewPhrase] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [reference, setReference] = useState("");
@@ -169,7 +169,7 @@ export default function AddSourceModal({ kind, onClose, onImport }: Props) {
         if (!/^https?:$/.test(parsed.protocol)) throw new Error();
         host = `${parsed.hostname}${parsed.pathname === "/" ? "" : parsed.pathname}`;
       } catch {
-        next.url = "Enter a full website address, e.g. https://ensis.in/";
+        next.url = "Enter a full website address, e.g. https://ensiswellness.com/";
       }
     } else if (tab === "pdf") {
       if (!sourceName) next.name = "Please enter a source name.";
@@ -261,7 +261,7 @@ export default function AddSourceModal({ kind, onClose, onImport }: Props) {
                 Add Knowledge Source
               </h2>
               <div className="mt-[3px] flex items-center gap-[10px]">
-                <p className="text-[14px] text-[#475569]">{tab === "manual" ? "Write" : "Add"} information Ensis Advisor can use to answer visitors.</p>
+                <p className="text-[14px] text-[#475569]">{tab === "manual" ? "Write" : "Add"} information Ensis Mitra can use to answer visitors.</p>
                 <span className="inline-flex items-center gap-[6px] rounded-[6px] bg-[#eef1f4] px-[9px] py-[3px] text-[12px] text-[#334155]">
                   <Eye className="h-[14px] w-[14px]" /> Design preview
                 </span>
@@ -381,7 +381,7 @@ export default function AddSourceModal({ kind, onClose, onImport }: Props) {
               <p className="mt-[5px] text-[12.5px] text-[#475569]">To update this source later, upload a replacement file.</p>
               <div className="mt-[7px]">
                 <Expandable icon={Settings} title="Advanced options">
-                  Imported text is split into short passages so Ensis Advisor can quote the right part.
+                  Imported text is split into short passages so Ensis Mitra can quote the right part.
                 </Expandable>
               </div>
               {infoBar("Imported content stays in draft until reviewed and published.")}
@@ -505,7 +505,7 @@ export default function AddSourceModal({ kind, onClose, onImport }: Props) {
                     onChange={(e) => setText(e.target.value)}
                     rows={4}
                     maxLength={5000}
-                    placeholder="Write the information Ensis Advisor should use…"
+                    placeholder="Write the information Ensis Mitra should use…"
                     className={`${input} h-[96px] resize-y py-[5px] leading-snug ${border("text")}`}
                   />
                   {fieldError("text")}

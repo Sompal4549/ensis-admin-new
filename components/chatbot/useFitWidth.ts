@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** Width the chatbot design pages are laid out at (the body width of the design mockups) */
 export const DESIGN_WIDTH = 1320;
@@ -15,7 +15,7 @@ export const DESIGN_WIDTH = 1320;
 export function useFitWidth() {
   const ref = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
-  useLayoutEffect(() => {
+  useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const update = () => setZoom(Math.min(1.25, Math.max(0.6, el.clientWidth / DESIGN_WIDTH)));

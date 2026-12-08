@@ -34,7 +34,7 @@ import ReviewQuestionModal, { type ReviewItem } from "./ReviewQuestionModal";
 /*
  * "AI Knowledge & Answers" tab of the Chatbot Manager. Sources are fetched / read / stored
  * on the server (website pages, PDF / DOCX / TXT documents, typed text); published sources
- * are what Ensis Advisor answers from. Test replies come from the real bot, and the review
+ * are what Ensis Mitra answers from. Test replies come from the real bot, and the review
  * queue lists real visitor questions it could not answer. Sized to fit the shared Buttons & Flows height.
  */
 
@@ -114,7 +114,7 @@ const askBot = (question: string, language: string, mode: "Live" | "Draft"): Pro
     .then((r) => ({
       found: r.found,
       text: r.text,
-      source: r.found ? { name: "Ensis Advisor knowledge", detail: mode === "Live" ? "Published answers & sources" : "Draft answers & sources" } : undefined,
+      source: r.found ? { name: "Ensis Mitra knowledge", detail: mode === "Live" ? "Published answers & sources" : "Draft answers & sources" } : undefined,
     }))
     .catch((e: Error) => ({ found: false, text: e.message || "The AI could not reply. Please try again." }));
 
@@ -139,9 +139,9 @@ export default function AIKnowledgeTab({ onChange, onGoToTab, notify }: Props) {
   const [addOpen, setAddOpen] = useState(false);
   const [checking, setChecking] = useState(false);
   const [mode, setMode] = useState<"Live" | "Draft">("Draft");
-  const [question, setQuestion] = useState("Panchkarma Droni ki warranty kitni hai?");
+  const [question, setQuestion] = useState("Expo kab aur kahan hai?");
   const [language, setLanguage] = useState("Hinglish");
-  const [result, setResult] = useState<TestResult>({ found: true, text: "Ask a question and press Test to see Ensis Advisor’s real reply." });
+  const [result, setResult] = useState<TestResult>({ found: true, text: "Ask a question and press Test to see Ensis Mitra’s real reply." });
   const [testing, setTesting] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmOptions | null>(null);
   const closeConfirm = useCallback(() => setConfirm(null), []);
@@ -167,7 +167,7 @@ export default function AIKnowledgeTab({ onChange, onGoToTab, notify }: Props) {
               question: r.question,
               asked: r.asked,
               topic: "General",
-              owner: "Ensis Team",
+              owner: "Expo Team",
               action: "Add Answer" as const,
               visitorMessage: r.visitorMessage,
               botReply: r.botReply,
@@ -228,7 +228,7 @@ export default function AIKnowledgeTab({ onChange, onGoToTab, notify }: Props) {
               <dd className="text-[#dc2626]">{s.error}</dd>
             </>
           )}
-          <dt className="col-span-2 mt-[6px] text-[12.5px] text-[#64748b]">Text Ensis Advisor reads ({(s.chars ?? 0).toLocaleString("en-IN")} characters):</dt>
+          <dt className="col-span-2 mt-[6px] text-[12.5px] text-[#64748b]">Text Ensis Mitra reads ({(s.chars ?? 0).toLocaleString("en-IN")} characters):</dt>
           <dd className="col-span-2 max-h-[160px] overflow-y-auto whitespace-pre-line rounded-[6px] bg-[#f7f8fa] px-[10px] py-[6px] text-[12.5px] text-[#334155]">{s.preview || "—"}</dd>
         </dl>
       ),
@@ -237,7 +237,7 @@ export default function AIKnowledgeTab({ onChange, onGoToTab, notify }: Props) {
   const deleteSource = (s: Source) =>
     setConfirm({
       title: `Delete “${s.name}”?`,
-      body: "Ensis Advisor will stop using this source. Published answers from it stay live until you publish this change.",
+      body: "Ensis Mitra will stop using this source. Published answers from it stay live until you publish this change.",
       confirmLabel: "Delete Source",
       danger: true,
       run: () => {
@@ -317,7 +317,7 @@ export default function AIKnowledgeTab({ onChange, onGoToTab, notify }: Props) {
     if (!text.trim() || testing) return;
     setTesting(true);
     setRating(null);
-    setResult({ found: true, text: "Ensis Advisor is thinking…" });
+    setResult({ found: true, text: "Ensis Mitra is thinking…" });
     askBot(text.trim(), language, testMode)
       .then(setResult)
       .finally(() => setTesting(false));
@@ -343,21 +343,11 @@ export default function AIKnowledgeTab({ onChange, onGoToTab, notify }: Props) {
         key={`question-${reviewQuestionId ?? "closed"}`}
         item={reviewQuestion}
         onClose={() => setReviewQuestionId(null)}
-        onSave={(answer) => {
-          if (reviewQuestion?.key) {
-            chatbotManagerApi
-              .approveReview({
-                key: reviewQuestion.key,
-                en: answer.en,
-                hi: answer.hi,
-                reference: answer.reference,
-              })
-              .catch(() => undefined);
-          }
+        onSave={() => {
           setReviewItems((prev) => prev.filter((r) => r.id !== reviewQuestionId));
           setReviewQuestionId(null);
           onChange();
-          notify("Answer verified, embedded, and added to chatbot knowledge");
+          notify("Answer saved as a draft");
         }}
         onNeedsConfirmation={() => {
           setReviewItems((prev) => prev.map((r) => (r.id === reviewQuestionId ? { ...r, awaiting: true } : r)));
@@ -690,7 +680,7 @@ export default function AIKnowledgeTab({ onChange, onGoToTab, notify }: Props) {
         <div className={`${cardClass} flex min-h-0 flex-col px-[14px] pb-[8px] pt-[8px]`}>
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-[19.6px] font-bold leading-tight text-[#0f2a1c]">Test Ensis Advisor</p>
+              <p className="text-[19.6px] font-bold leading-tight text-[#0f2a1c]">Test Ensis Mitra</p>
               <p className="text-[13.1px] text-[#64748b]">Test responses before publishing.</p>
             </div>
             <div className="flex overflow-hidden rounded-[7px] border border-[#dfe3e8]">

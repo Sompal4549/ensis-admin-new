@@ -229,7 +229,7 @@ const toConversation = (c: ChatSummary, returning: boolean): Conversation => {
   const topic = request
     ? request.type === "sales-callback"
       ? "Callback Request"
-      : "Pricing & Quotation"
+      : "Stall Booking"
     : question
       ? question.length > 28
         ? `${question.slice(0, 28)}…`
@@ -355,7 +355,7 @@ export default function ChatbotOverviewPage() {
         <div className="min-w-0">
           {/* The page name is already in the top bar, so only the subtitle is shown here */}
           <div className="flex min-w-0 items-center gap-[10px]">
-            <p className="min-w-0 truncate text-[15.2px] font-medium text-[#334155]">Ensis Advisor — chatbot performance &amp; team follow-up</p>
+            <p className="min-w-0 truncate text-[15.2px] font-medium text-[#334155]">Ensis Mitra — chatbot performance &amp; team follow-up</p>
             <span
               title="Live chatbot data, including the team follow-up from Inbox & Leads."
               className="inline-flex shrink-0 items-center gap-[6px] whitespace-nowrap rounded-[6px] border border-[#cfe9d6] bg-[#eefaf1] px-[10px] py-[3px] text-[12.4px] font-medium text-[#15803d]"
@@ -659,7 +659,7 @@ export default function ChatbotOverviewPage() {
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pb-[8px] pt-[8px] text-[11.2px]">
         <div className="flex flex-wrap items-center gap-[12px]">
           <span className="flex items-center gap-[7px] font-semibold text-[#15803d]">
-            <span className="h-[9px] w-[9px] rounded-full bg-[#22a447]" /> Ensis Advisor Active
+            <span className="h-[9px] w-[9px] rounded-full bg-[#22a447]" /> Ensis Mitra Active
           </span>
           <span className="h-[14px] w-px bg-[#cbd5e1]" />
           <span className="text-[#64748b]">

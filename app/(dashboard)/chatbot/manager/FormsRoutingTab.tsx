@@ -24,14 +24,14 @@ type Field = { id: number; label: string; type: FieldType; required: boolean; sh
 const QUOTATION_FIELDS: Field[] = [
   { id: 1, label: "Full Name", type: "Text", required: true, show: true },
   { id: 2, label: "Mobile / WhatsApp", type: "Phone", required: true, show: true },
-  { id: 3, label: "Clinic / Company Name", type: "Text", required: false, show: true },
+  { id: 3, label: "Company Name", type: "Text", required: false, show: true },
   { id: 4, label: "Email", type: "Email", required: false, show: true },
-  { id: 5, label: "Product / Setup Interest", type: "Session value", required: false, show: true },
+  { id: 5, label: "Stall Preference", type: "Session value", required: false, show: true },
 ];
 
 const RECORD_TYPES = ["Lead", "Enquiry", "Support", "Feedback", "Complaint"] as const;
-const TOPICS = ["Product Enquiry", "Turnkey Setup", "Consultancy", "Free Layout Request", "After-sales Support"] as const;
-const TEAMS = ["Sales Team", "Turnkey Projects Team", "Consultancy Team", "Support Team", "HR Team", "Team Lead", "Admin"] as const;
+const TOPICS = ["Stall Booking", "Visitor Registration", "Buyer–Seller Meet", "Sponsorship", "PMS Support"] as const;
+const TEAMS = ["Sales Team", "Registration Team", "Buyer Team", "HR Team", "Team Lead", "Admin"] as const;
 const METHODS = ["Round Robin", "Least Busy", "Fixed Person", "Manual"] as const;
 const PRIORITIES = ["Low", "Medium", "High", "Urgent"] as const;
 const RESPONSE_TARGETS = ["30 minutes", "1 working hour", "4 working hours", "1 working day"] as const;
@@ -56,7 +56,7 @@ const INITIAL_FORMS: Record<string, FormData> = {
   "Quotation Request": {
     active: true,
     fields: QUOTATION_FIELDS,
-    submission: { recordType: "Lead", topic: "Product Enquiry", submitLabel: "Submit Request", consent: CONSENT, confirmation: "Your quotation request has been received. Our sales team will contact you." },
+    submission: { recordType: "Lead", topic: "Stall Booking", submitLabel: "Submit Request", consent: CONSENT, confirmation: "Your quotation request has been received. Our sales team will contact you." },
     routing: ROUTING,
   },
   "Callback Request": {
@@ -67,20 +67,20 @@ const INITIAL_FORMS: Record<string, FormData> = {
       { id: 3, label: "Preferred Time", type: "Dropdown", required: false, show: true },
       { id: 4, label: "Topic", type: "Session value", required: false, show: true },
     ],
-    submission: { recordType: "Enquiry", topic: "Product Enquiry", submitLabel: "Request Callback", consent: CONSENT, confirmation: "Thanks! Our team will call you back at your preferred time." },
+    submission: { recordType: "Enquiry", topic: "Stall Booking", submitLabel: "Request Callback", consent: CONSENT, confirmation: "Thanks! Our team will call you back at your preferred time." },
     routing: { ...ROUTING, priority: "High", target: "30 minutes" },
   },
-  "Free Layout Request": {
+  "Visitor Registration": {
     active: true,
     fields: [
       { id: 1, label: "Full Name", type: "Text", required: true, show: true },
       { id: 2, label: "Mobile / WhatsApp", type: "Phone", required: true, show: true },
       { id: 3, label: "Email", type: "Email", required: true, show: true },
       { id: 4, label: "City", type: "Text", required: false, show: true },
-      { id: 5, label: "Available Space (sq ft)", type: "Text", required: false, show: true },
+      { id: 5, label: "Visit Date", type: "Date", required: false, show: true },
     ],
-    submission: { recordType: "Lead", topic: "Free Layout Request", submitLabel: "Request Free Layout", consent: CONSENT, confirmation: "Thank you! Our turnkey team will share a customised 2D layout with you." },
-    routing: { ...ROUTING, team: "Turnkey Projects Team", method: "Least Busy", priority: "High", target: "1 working day" },
+    submission: { recordType: "Enquiry", topic: "Visitor Registration", submitLabel: "Register", consent: CONSENT, confirmation: "You are registered! Show this confirmation at the entry." },
+    routing: { ...ROUTING, team: "Registration Team", method: "Least Busy", priority: "Low", target: "1 working day" },
   },
 };
 
@@ -90,13 +90,13 @@ const BLANK_FORM: FormData = {
     { id: 1, label: "Full Name", type: "Text", required: true, show: true },
     { id: 2, label: "Mobile / WhatsApp", type: "Phone", required: true, show: true },
   ],
-  submission: { recordType: "Enquiry", topic: "Product Enquiry", submitLabel: "Submit", consent: CONSENT, confirmation: "Thanks! Our team will get back to you." },
+  submission: { recordType: "Enquiry", topic: "Stall Booking", submitLabel: "Submit", consent: CONSENT, confirmation: "Thanks! Our team will get back to you." },
   routing: ROUTING,
 };
 
 const INITIAL_RULES = [
-  { topic: "Turnkey Setup", team: "Turnkey Projects Team" },
-  { topic: "Consultancy", team: "Consultancy Team" },
+  { topic: "Visitor Registration", team: "Registration Team" },
+  { topic: "Buyer – Seller Meet", team: "Buyer Team" },
   { topic: "Careers", team: "HR Team" },
   { topic: "Complaints", team: "Team Lead" },
 ];
