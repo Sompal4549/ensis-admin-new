@@ -31,6 +31,7 @@ import {
   ScrollText,
   Search,
   Send,
+  ShieldAlert,
   Sparkles,
   Trash2,
   Volume2,
@@ -38,12 +39,15 @@ import {
   X,
   ZoomIn,
   ZoomOut,
+  HeartHandshake,
 } from "lucide-react";
 import { BsOpenai } from "react-icons/bs";
 import { PiBooksFill, PiChatCircleDotsFill, PiHandWavingFill, PiLightningFill, PiPaperPlaneTiltFill, PiPhoneCallFill, PiScrollFill, PiSignOutBold, PiUserCirclePlusFill, PiWrenchFill } from "react-icons/pi";
 import { RiRobot2Line } from "react-icons/ri";
 import { SiMongodb } from "react-icons/si";
 import { TbArrowsSplit2 } from "react-icons/tb";
+import Swal from "sweetalert2";
+import EmotionsPanel from "@/components/chatbot/EmotionsPanel";
 import typography from "../../pages/PagesTypography.module.css";
 import {
   chatTrainingApi,
@@ -54,14 +58,31 @@ import {
   type TrainingItem,
   type TrainingOverview,
   type TrainingTestReply,
+  type WarningLines,
 } from "@/lib/chatbotApi";
 
-/* Chatbot → AI Training. Everything Ensis Assist works with, n8n style: the workflow at the top (drag the nodes, drag the
+// Asked before a reset or a delete: the admin's own dialog (SweetAlert), as on the other chatbot pages
+const askFirst = async (o: { title: string; text: string; confirm: string; danger?: boolean }) =>
+  (
+    await Swal.fire({
+      title: o.title,
+      text: o.text,
+      icon: o.danger ? "warning" : "question",
+      showCancelButton: true,
+      confirmButtonText: o.confirm,
+      cancelButtonText: "Cancel",
+      confirmButtonColor: o.danger ? "#c62828" : "#0A2B5E",
+      cancelButtonColor: "#94a3b8",
+      reverseButtons: true,
+    })
+  ).isConfirmed;
+
+/* Chatbot → AI Training. Everything Swati works with, n8n style: the workflow at the top (drag the nodes, drag the
    empty space to move around, Ctrl + scroll to zoom) and, below, the settings of the node you click: its greeting, what
    it already knows and what you teach it, its instructions, the contact details it gives, its ending message, the
    website pages it has read and its model. Changes work from the next message on. */
 
-type Panel = "greeting" | "knowledge" | "instructions" | "contact" | "ending" | "website" | "model";
+type Panel = "greeting" | "knowledge" | "instructions" | "emotions" | "contact" | "ending" | "warnings" | "website" | "model";
 type Run = (action: () => Promise<unknown>, done: string) => Promise<boolean>;
 
 /* While the test chat runs, the workflow shows it, n8n style: the node working now pulses, the connection it came along
@@ -89,8 +110,10 @@ const PANELS: { key: Panel; label: string; icon: typeof ScrollText }[] = [
   { key: "greeting", label: "Greeting", icon: PartyPopper },
   { key: "knowledge", label: "Knowledge", icon: BookOpen },
   { key: "instructions", label: "Instructions", icon: ScrollText },
+  { key: "emotions", label: "Emotions", icon: HeartHandshake },
   { key: "contact", label: "Contact details", icon: Phone },
   { key: "ending", label: "Ending message", icon: LogOut },
+  { key: "warnings", label: "Warning messages", icon: ShieldAlert },
   { key: "website", label: "Website", icon: Globe },
   { key: "model", label: "Chat Model", icon: Cpu },
 ];
@@ -208,8 +231,11 @@ export default function AiTrainingPage() {
     greeting: null,
     knowledge: taught.length + (know?.basics.length ?? 0),
     instructions: instructions.length,
+    // (the Emotions tab counts its own)
+    emotions: null,
     contact: settings ? settings.contact.phones.length + settings.contact.emails.length : null,
     ending: null,
+    warnings: null,
     website: know?.pages.length ?? data?.counts.website ?? 0,
     model: null,
   };
@@ -220,13 +246,13 @@ export default function AiTrainingPage() {
         {/* HEADER */}
         <div className="mb-[12px] flex flex-wrap items-end justify-between gap-[10px] border-b-[2px] border-[#293681] pb-[10px]">
           <div className="flex items-center gap-[10px]">
-            <div className="grid h-[38px] w-[38px] place-items-center rounded-[10px] bg-gradient-to-br from-[#263016] to-[#1c2410] text-white shadow-[0_6px_14px_-4px_rgba(10,43,94,0.45)] ring-2 ring-[#D98E16]/40">
+            <div className="grid h-[38px] w-[38px] place-items-center rounded-[10px] bg-gradient-to-br from-[#0A2B5E] to-[#134698] text-white shadow-[0_6px_14px_-4px_rgba(10,43,94,0.45)] ring-2 ring-[#fd6e15]/40">
               <BrainCircuit className="h-[19px] w-[19px]" />
             </div>
             <div>
-              <h1 className="text-[19px] font-bold leading-[1.15] tracking-[-0.018em] text-[#263016]">AI Training</h1>
+              <h1 className="text-[19px] font-bold leading-[1.15] tracking-[-0.018em] text-[#0A2B5E]">AI Training</h1>
               <p className="mt-0.5 text-[9px] font-medium text-[#6c7587]">
-                Everything Ensis Assist says and knows · click a node to change it · it uses changes from the next message
+                Everything Swati says and knows · click a node to change it · it uses changes from the next message
               </p>
             </div>
           </div>
@@ -240,7 +266,7 @@ export default function AiTrainingPage() {
             <button
               type="button"
               onClick={openTest}
-              className="flex h-[30px] items-center gap-[6px] rounded-full bg-[#D98E16] px-[13px] text-[9.5px] font-bold text-white shadow-[0_4px_10px_rgba(253,110,21,0.35)] transition hover:bg-[#b87712]"
+              className="flex h-[30px] items-center gap-[6px] rounded-full bg-[#fd6e15] px-[13px] text-[9.5px] font-bold text-white shadow-[0_4px_10px_rgba(253,110,21,0.35)] transition hover:bg-[#e85a05]"
             >
               <MessageCircle className="h-[13px] w-[13px]" /> Test chat
             </button>
@@ -262,14 +288,13 @@ export default function AiTrainingPage() {
                 key={key}
                 type="button"
                 onClick={() => setPanel(key)}
-                className={`flex h-[32px] items-center gap-[6px] rounded-full border px-[13px] text-[10px] font-semibold transition ${
-                  panel === key ? "border-[#263016] bg-[#263016] text-white" : "border-[#e2e8f0] bg-white text-[#475569] hover:border-[#1c2410]/40"
-                }`}
+                className={`flex h-[32px] items-center gap-[6px] rounded-full border px-[13px] text-[10px] font-semibold transition ${panel === key ? "border-[#0A2B5E] bg-[#0A2B5E] text-white" : "border-[#e2e8f0] bg-white text-[#475569] hover:border-[#134698]/40"
+                  }`}
               >
                 <Icon className="h-[13px] w-[13px]" />
                 {label}
                 {counts[key] !== null && (
-                  <span className={`grid h-[16px] min-w-[16px] place-items-center rounded-full px-[4px] text-[8px] font-bold ${panel === key ? "bg-white text-[#263016]" : "bg-[#D98E16] text-white"}`}>
+                  <span className={`grid h-[16px] min-w-[16px] place-items-center rounded-full px-[4px] text-[8px] font-bold ${panel === key ? "bg-white text-[#0A2B5E]" : "bg-[#fd6e15] text-white"}`}>
                     {counts[key]}
                   </span>
                 )}
@@ -291,10 +316,14 @@ export default function AiTrainingPage() {
             <KnowledgePanel items={taught} know={know} run={run} onWebsite={() => setPanel("website")} />
           ) : panel === "instructions" ? (
             <InstructionsPanel items={instructions} data={data} know={know} run={run} />
+          ) : panel === "emotions" ? (
+            <EmotionsPanel />
           ) : panel === "contact" ? (
             <ContactPanel settings={settings} run={run} />
           ) : panel === "ending" ? (
             <EndingPanel settings={settings} run={run} />
+          ) : panel === "warnings" ? (
+            <WarningsPanel settings={settings} run={run} />
           ) : panel === "website" ? (
             <WebsitePanel data={data} know={know} run={run} />
           ) : (
@@ -317,9 +346,8 @@ export default function AiTrainingPage() {
 
       {toast && (
         <div
-          className={`fixed right-[20px] top-[90px] z-[60] flex items-center gap-[7px] rounded-[10px] px-[14px] py-[9px] text-[10px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(10,30,74,0.45)] ${
-            toast.tone === "ok" ? "bg-[#15803d]" : "bg-red-600"
-          }`}
+          className={`fixed right-[20px] top-[90px] z-[60] flex items-center gap-[7px] rounded-[10px] px-[14px] py-[9px] text-[10px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(10,30,74,0.45)] ${toast.tone === "ok" ? "bg-[#15803d]" : "bg-red-600"
+            }`}
         >
           {toast.tone === "ok" ? <Check className="h-[13px] w-[13px]" /> : <X className="h-[13px] w-[13px]" />}
           {toast.text}
@@ -346,7 +374,7 @@ const C = {
   muted: "#a3a3ab",
   run: "#4ade80",
   done: "#22c55e",
-  open: "#D98E16",
+  open: "#fd6e15",
 };
 
 const MAIN_SIZE: Partial<Record<NodeId, { w: number; h: number }>> = {
@@ -438,8 +466,8 @@ const fitZoom = (layout: Record<NodeId, Point>, width: number) => {
 
 /* The logos and icons of what each step uses */
 function DhLogo({ size }: { size: number }) {
-  // Only the mark from the Ensis logo
-  return <span aria-hidden="true" className="block" style={{ width: size * 1.45, height: size * 0.88, backgroundImage: "url(/ensis-logo.webp)", backgroundSize: "contain", backgroundPosition: "center", backgroundRepeat: "no-repeat" }} />;
+  // Swati's face (as on the website)
+  return <span aria-hidden="true" className="block overflow-hidden rounded-full" style={{ width: size * 1.1, height: size * 1.1, backgroundImage: "url(/swati-avatar.png)", backgroundSize: "cover", backgroundPosition: "55% 9%", backgroundRepeat: "no-repeat" }} />;
 }
 
 function WorkflowCanvas({
@@ -481,10 +509,10 @@ function WorkflowCanvas({
 
   // What each node shows, and the settings it opens
   const nodes: Record<NodeId, { icon: ReactNode; title: string; detail: string; open?: Panel }> = {
-    trigger: { icon: <PiChatCircleDotsFill size={40} color="#ff8a3d" />, title: "Chat message received", detail: "website chat or call" },
+    trigger: { icon: <PiChatCircleDotsFill size={40} color="#ff8a3d" />, title: "Chat message received", detail: "website chat, typed or spoken" },
     greeting: { icon: <PiHandWavingFill size={38} color="#fbbf24" />, title: "Greeting", detail: settings ? `“${short(settings.greeting.en.chat, 30)}”` : "welcome message", open: "greeting" },
-    agent: { icon: <RiRobot2Line size={38} color="#f1f1f3" />, title: "Ensis Assist · AI Agent", detail: "Tools Agent · understands, searches what it knows and replies", open: "instructions" },
-    decide: { icon: <TbArrowsSplit2 size={38} color="#34d399" />, title: "Wants a quote?", detail: "or a call back" },
+    agent: { icon: <RiRobot2Line size={38} color="#f1f1f3" />, title: "Swati · AI Agent", detail: "Tools Agent · understands, searches what it knows and replies", open: "instructions" },
+    decide: { icon: <TbArrowsSplit2 size={38} color="#34d399" />, title: "Wants a call back?", detail: "or immediate help" },
     lead: { icon: <PiUserCirclePlusFill size={40} color="#2dd4bf" />, title: "Lead to the team", detail: "saved in Contact Us" },
     reply: { icon: <PiPaperPlaneTiltFill size={36} color="#60a5fa" />, title: "Reply to visitor", detail: "text or voice, in their language" },
     ending: { icon: <PiSignOutBold size={36} color="#f87171" />, title: "Ending message", detail: settings ? `“${short(settings.ending.en, 28)}”` : "goodbye", open: "ending" },
@@ -751,9 +779,8 @@ function WorkflowCanvas({
                   aria-label={n.title}
                   onKeyDown={(e) => onKey(e, id)}
                   onPointerDown={(e) => startDrag(e, id)}
-                  className={`relative flex items-center transition-[box-shadow,border-color] ${agent ? "gap-[12px] px-[16px]" : "justify-center"} ${
-                    dragging === id ? "cursor-grabbing" : "cursor-grab"
-                  } ${on ? "wf-glow" : ""}`}
+                  className={`relative flex items-center transition-[box-shadow,border-color] ${agent ? "gap-[12px] px-[16px]" : "justify-center"} ${dragging === id ? "cursor-grabbing" : "cursor-grab"
+                    } ${on ? "wf-glow" : ""}`}
                   style={{
                     width: w,
                     height: h,
@@ -876,8 +903,8 @@ function WorkflowCanvas({
 
       {/* Top: the workflow's name, like n8n */}
       <div className="pointer-events-none absolute left-[12px] top-[10px] flex items-center gap-[7px] rounded-[9px] bg-[#1f1f22]/90 px-[10px] py-[5px] ring-1 ring-white/10">
-        <BrainCircuit className="h-[13px] w-[13px] text-[#D98E16]" />
-        <span className="text-[10px] font-bold text-white">Ensis Assist · Website chat</span>
+        <BrainCircuit className="h-[13px] w-[13px] text-[#fd6e15]" />
+        <span className="text-[10px] font-bold text-white">Swati · Website chat</span>
         <span className="flex items-center gap-[4px] rounded-full bg-[#22c55e]/15 px-[7px] py-[1px] text-[8px] font-bold text-[#4ade80]">
           <span className={`h-[5px] w-[5px] rounded-full bg-[#4ade80] ${flow.active || flow.thinking ? "animate-ping" : ""}`} /> {flow.active || flow.thinking ? "Running" : "Active"}
         </span>
@@ -908,7 +935,7 @@ function WorkflowCanvas({
         type="button"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={onTest}
-        className="absolute bottom-[12px] left-1/2 flex h-[30px] -translate-x-1/2 items-center gap-[5px] rounded-[8px] bg-[#D98E16] px-[14px] text-[10px] font-bold text-white shadow-[0_4px_14px_rgba(253,110,21,0.45)] transition hover:bg-[#b87712]"
+        className="absolute bottom-[12px] left-1/2 flex h-[30px] -translate-x-1/2 items-center gap-[5px] rounded-[8px] bg-[#fd6e15] px-[14px] text-[10px] font-bold text-white shadow-[0_4px_14px_rgba(253,110,21,0.45)] transition hover:bg-[#e85a05]"
       >
         <MessageCircle className="h-[13px] w-[13px]" /> Chat
       </button>
@@ -929,9 +956,9 @@ function CanvasButton({ label, onClick, children }: { label: string; onClick: ()
 const GREETING_FIELDS: { key: keyof GreetingLines; label: string; hint: string; rows: number }[] = [
   { key: "title", label: "Title", hint: "bold line above the welcome in the chat window", rows: 1 },
   { key: "chat", label: "Chat welcome", hint: "shown when someone opens the typed chat", rows: 2 },
-  { key: "call", label: "Call welcome", hint: "said when a call starts: asks whether they'd like to talk or type", rows: 2 },
+  { key: "call", label: "Spoken welcome", hint: "the welcome as Swati says it aloud, when voice replies are on", rows: 2 },
   { key: "again", label: "Welcome back (chat)", hint: "for a visitor whose name we know; {name} becomes their name", rows: 2 },
-  { key: "callAgain", label: "Welcome back (call)", hint: "the same, said in a call; {name} becomes their name", rows: 2 },
+  { key: "callAgain", label: "Welcome back (spoken)", hint: "the same, said aloud; {name} becomes their name", rows: 2 },
 ];
 
 function GreetingPanel({ settings, run }: { settings: ChatbotSettings; run: Run }) {
@@ -944,7 +971,7 @@ function GreetingPanel({ settings, run }: { settings: ChatbotSettings; run: Run 
 
   return (
     <div className="grid gap-[14px] lg:grid-cols-[1fr_minmax(0,360px)]">
-      <Card icon={<PartyPopper className="h-[14px] w-[14px]" />} title="Greeting" hint="What Ensis Assist says first. The chat writes Hindi in Roman letters (Hinglish), the way people type it.">
+      <Card icon={<PartyPopper className="h-[14px] w-[14px]" />} title="Greeting" hint="What Swati says first. The chat writes Hindi in Roman letters (Hinglish), the way people type it.">
         <SavedBadge saved={settings.saved.greeting} settings={settings} />
         <div>
           <LangSwitch lang={lang} onChange={setLang} />
@@ -967,12 +994,12 @@ function GreetingPanel({ settings, run }: { settings: ChatbotSettings; run: Run 
           onReset={
             settings.saved.greeting
               ? async () => {
-                  if (!window.confirm("Go back to the built-in greeting?")) return;
-                  setBusy(true);
-                  await run(() => chatTrainingApi.saveSettings({ greeting: null }), "Greeting reset");
-                  setLines(settings.defaults.greeting);
-                  setBusy(false);
-                }
+                if (!(await askFirst({ title: "Go back to the built-in greeting?", text: "The greeting saved here (English and Hindi) is replaced by Swati's built-in one.", confirm: "Reset" }))) return;
+                setBusy(true);
+                await run(() => chatTrainingApi.saveSettings({ greeting: null }), "Greeting reset");
+                setLines(settings.defaults.greeting);
+                setBusy(false);
+              }
               : undefined
           }
         />
@@ -991,7 +1018,7 @@ function EndingPanel({ settings, run }: { settings: ChatbotSettings; run: Run })
 
   return (
     <div className="grid gap-[14px] lg:grid-cols-[1fr_minmax(0,360px)]">
-      <Card icon={<LogOut className="h-[14px] w-[14px]" />} title="Ending message" hint="Said when the visitor is done (“thanks, that's all”), in the chat and in calls. In other languages Ensis Assist says the same in that language.">
+      <Card icon={<LogOut className="h-[14px] w-[14px]" />} title="Ending message" hint="Said when the visitor is done (“thanks, that's all”), in the chat and on calls; {name} becomes their name. In other languages Swati says the same in that language.">
         <SavedBadge saved={settings.saved.ending} settings={settings} />
         <div className="flex flex-col gap-[10px]">
           <Field label="English" hint="">
@@ -1012,17 +1039,98 @@ function EndingPanel({ settings, run }: { settings: ChatbotSettings; run: Run })
           onReset={
             settings.saved.ending
               ? async () => {
-                  if (!window.confirm("Go back to the built-in ending message?")) return;
-                  setBusy(true);
-                  await run(() => chatTrainingApi.saveSettings({ ending: null }), "Ending message reset");
-                  setLines(settings.defaults.ending);
-                  setBusy(false);
-                }
+                if (!(await askFirst({ title: "Go back to the built-in ending message?", text: "The ending saved here (English and Hindi) is replaced by Swati's built-in one.", confirm: "Reset" }))) return;
+                setBusy(true);
+                await run(() => chatTrainingApi.saveSettings({ ending: null }), "Ending message reset");
+                setLines(settings.defaults.ending);
+                setBusy(false);
+              }
               : undefined
           }
         />
       </Card>
       <Preview title="Preview" lines={[{ text: lines.en }, { text: lines.hi }]} />
+    </div>
+  );
+}
+
+/* ───────────────────────── Warning messages ───────────────────────── */
+
+/* Only the words of the warnings for abusive language: counting them, blocking the chat and ending the call stay in code */
+const WARNING_FIELDS: { key: keyof WarningLines; label: string; hint: string }[] = [
+  { key: "first", label: "1st warning", hint: "the first time they use abusive words" },
+  { key: "second", label: "2nd warning", hint: "the second time" },
+  { key: "third", label: "3rd (final) warning · chat", hint: "website chat and its call: the chat would be closed for 24 hours" },
+  { key: "thirdCall", label: "3rd (final) warning · phone call", hint: "on a phone call: the call would be ended" },
+  { key: "blocked", label: "Chat blocked (24 hours)", hint: "abusive again after the 3rd warning: the chat closes for a day, every time, then opens by itself" },
+  { key: "blockedForever", label: "Chat blocked (until the team opens it)", hint: "when the team has blocked them (Chat Visitors → Block)" },
+  { key: "callEnded", label: "Phone call ended", hint: "abusive again after the 3rd warning on a phone call: the call ends" },
+  { key: "apology", label: "Reply to “sorry”", hint: "when they apologise after a warning" },
+];
+
+// A backend from before 26 Nov 2026 sends no warning lines: say so instead of breaking the page
+function WarningsPanel({ settings, run }: { settings: ChatbotSettings; run: Run }) {
+  if (!settings.warnings?.en || !settings.warnings?.hi || !settings.defaults?.warnings)
+    return <Empty icon={<ShieldAlert className="h-[22px] w-[22px]" />} text="The backend doesn't have Warning messages yet" hint="Restart (or redeploy) the backend with the latest code, then refresh this page." />;
+  return <WarningsEditor settings={settings} run={run} />;
+}
+
+function WarningsEditor({ settings, run }: { settings: ChatbotSettings; run: Run }) {
+  const [lines, setLines] = useState(settings.warnings);
+  const [lang, setLang] = useState<"en" | "hi">("hi");
+  const [busy, setBusy] = useState(false);
+  const changed = JSON.stringify(lines) !== JSON.stringify(settings.warnings);
+  const set = (key: keyof WarningLines, value: string) => setLines((prev) => ({ ...prev, [lang]: { ...prev[lang], [key]: value } }));
+  const asSaid = (line: string) => line.split("{name}").join("Priya");
+
+  return (
+    <div className="grid gap-[14px] lg:grid-cols-[1fr_minmax(0,360px)]">
+      <Card
+        icon={<ShieldAlert className="h-[14px] w-[14px]" />}
+        title="Warning messages"
+        hint="What Swati says when someone uses abusive words — in the chat, the website's filter, website calls and phone calls. Only the words change here: counting the warnings, blocking the chat and ending the call work as before. {name} becomes their name (left out when we don't know it). An empty line goes back to the built-in one."
+      >
+        <SavedBadge saved={settings.saved.warnings} settings={settings} />
+        <div>
+          <LangSwitch lang={lang} onChange={setLang} />
+        </div>
+        <div className="mt-[10px] flex flex-col gap-[10px]">
+          {WARNING_FIELDS.map((f) => (
+            <Field key={f.key} label={f.label} hint={f.hint}>
+              <textarea value={lines[lang][f.key]} onChange={(e) => set(f.key, e.target.value)} rows={3} maxLength={1200} className={`${inputCls} h-auto resize-y py-[8px] leading-[1.5]`} />
+            </Field>
+          ))}
+        </div>
+        <SaveRow
+          busy={busy}
+          changed={changed}
+          onSave={async () => {
+            setBusy(true);
+            await run(() => chatTrainingApi.saveSettings({ warnings: lines }), "Warning messages saved");
+            setBusy(false);
+          }}
+          onReset={
+            settings.saved.warnings
+              ? async () => {
+                if (!(await askFirst({ title: "Go back to the built-in warning messages?", text: "The warning lines saved here (English and Hindi) are replaced by Swati's built-in ones.", confirm: "Reset" }))) return;
+                setBusy(true);
+                await run(() => chatTrainingApi.saveSettings({ warnings: null }), "Warning messages reset");
+                setLines(settings.defaults.warnings);
+                setBusy(false);
+              }
+              : undefined
+          }
+        />
+      </Card>
+      <Preview
+        title="Preview"
+        lines={[
+          { text: `⚠️ ${asSaid(lines[lang].first)}` },
+          { text: `⚠️ ${asSaid(lines[lang].second)}` },
+          { text: `⚠️ ${asSaid(lines[lang].third)}` },
+          { text: asSaid(lines[lang].blocked) },
+        ]}
+      />
     </div>
   );
 }
@@ -1038,7 +1146,7 @@ function ContactPanel({ settings, run }: { settings: ChatbotSettings; run: Run }
     <div className="flex flex-col gap-[6px]">
       {c[key].map((value, i) => (
         <div key={i} className="flex items-center gap-[6px]">
-          <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[8px] bg-[#eef3fb] text-[#1c2410]">{icon}</span>
+          <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[8px] bg-[#eef3fb] text-[#134698]">{icon}</span>
           <input value={value} onChange={(e) => setC({ ...c, [key]: c[key].map((v, j) => (j === i ? e.target.value : v)) })} placeholder={placeholder} className={inputCls} />
           <button
             type="button"
@@ -1062,7 +1170,7 @@ function ContactPanel({ settings, run }: { settings: ChatbotSettings; run: Run }
     <Card
       icon={<Phone className="h-[14px] w-[14px]" />}
       title="Contact details"
-      hint="What Ensis Assist gives when someone asks how to reach us. The first phone and email are also in its “please call us” lines. Filled in from the website's Contact page until you save your own."
+      hint="What Swati gives when someone asks how to reach us. The first phone and email are also in its “please call us” lines. Filled in from the website's Contact page until you save your own."
     >
       <SavedBadge saved={settings.saved.contact} settings={settings} unsavedText="From the website's Contact page (not saved here yet)" />
       <div className="grid gap-[12px] lg:grid-cols-2">
@@ -1070,17 +1178,17 @@ function ContactPanel({ settings, run }: { settings: ChatbotSettings; run: Run }
           {listField("phones", <Phone className="h-[13px] w-[13px]" />, "+91 98765 43210")}
         </Field>
         <Field label="Email addresses" hint="">
-          {listField("emails", <Mail className="h-[13px] w-[13px]" />, "info@ensis.co.in")}
+          {listField("emails", <Mail className="h-[13px] w-[13px]" />, "info@ensis.in")}
         </Field>
         <Field label="WhatsApp number" hint="">
           <IconInput icon={<MessageCircle className="h-[13px] w-[13px]" />} value={c.whatsapp} onChange={(v) => setC({ ...c, whatsapp: v })} placeholder="+91 98765 43210" />
         </Field>
         <Field label="Website" hint="">
-          <IconInput icon={<LinkIcon className="h-[13px] w-[13px]" />} value={c.website} onChange={(v) => setC({ ...c, website: v })} placeholder="https://www.ensis.co.in" />
+          <IconInput icon={<LinkIcon className="h-[13px] w-[13px]" />} value={c.website} onChange={(v) => setC({ ...c, website: v })} placeholder="https://ensis.in" />
         </Field>
         <Field label="Address" hint="">
           <div className="flex gap-[6px]">
-            <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[8px] bg-[#eef3fb] text-[#1c2410]">
+            <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[8px] bg-[#eef3fb] text-[#134698]">
               <MapPin className="h-[13px] w-[13px]" />
             </span>
             <textarea value={c.address} onChange={(e) => setC({ ...c, address: e.target.value })} rows={3} maxLength={400} className={`${inputCls} h-auto resize-y py-[8px] leading-[1.5]`} />
@@ -1101,12 +1209,12 @@ function ContactPanel({ settings, run }: { settings: ChatbotSettings; run: Run }
         onReset={
           settings.saved.contact
             ? async () => {
-                if (!window.confirm("Use the website Contact page's details again?")) return;
-                setBusy(true);
-                await run(() => chatTrainingApi.saveSettings({ contact: null }), "Contact details reset");
-                setC(settings.defaults.contact);
-                setBusy(false);
-              }
+              if (!(await askFirst({ title: "Use the website's contact details again?", text: "The details saved here are replaced by the website Contact page's.", confirm: "Reset" }))) return;
+              setBusy(true);
+              await run(() => chatTrainingApi.saveSettings({ contact: null }), "Contact details reset");
+              setC(settings.defaults.contact);
+              setBusy(false);
+            }
             : undefined
         }
       />
@@ -1155,7 +1263,7 @@ function KnowledgePanel({ items, know, run, onWebsite }: { items: TrainingItem[]
     <div className="flex flex-col gap-[16px]">
       {/* Already known */}
       <section>
-        <SectionTitle icon={<BookOpen className="h-[13px] w-[13px]" />} title="What Ensis Assist already knows" hint="Built in, and read from the website by itself. To change it, change the website, or add your own note below (yours come on top)." />
+        <SectionTitle icon={<BookOpen className="h-[13px] w-[13px]" />} title="What Swati already knows" hint="Built in, and read from the website by itself. To change it, change the website, or add your own note below (yours come on top)." />
         <div className="grid gap-[8px] xl:grid-cols-2">
           {basicsByPage(know.basics).map((b) => (
             <Expandable key={`${b.url}|${b.title}`} icon={<Sparkles className="h-[14px] w-[14px]" />} title={b.title} meta={b.url ? `from ${b.url}` : "always known"} text={b.text} />
@@ -1163,17 +1271,17 @@ function KnowledgePanel({ items, know, run, onWebsite }: { items: TrainingItem[]
         </div>
         <div className="mt-[10px] grid gap-[10px] lg:grid-cols-2">
           <div className="rounded-[12px] bg-[#f8fafc] p-[12px] ring-1 ring-[#e6ebf2]">
-            <p className="mb-[7px] text-[9.5px] font-bold text-[#263016]">Our services ({know.services.length})</p>
+            <p className="mb-[7px] text-[9.5px] font-bold text-[#0A2B5E]">Our services ({know.services.length})</p>
             <div className="flex flex-wrap gap-[5px]">
               {know.services.map((s) => (
-                <span key={s} className="rounded-full bg-white px-[9px] py-[3px] text-[9px] font-semibold text-[#1c2410] ring-1 ring-[#dbe4f3]">
+                <span key={s} className="rounded-full bg-white px-[9px] py-[3px] text-[9px] font-semibold text-[#134698] ring-1 ring-[#dbe4f3]">
                   {s}
                 </span>
               ))}
             </div>
           </div>
           <div className="rounded-[12px] bg-[#f8fafc] p-[12px] ring-1 ring-[#e6ebf2]">
-            <p className="mb-[7px] text-[9.5px] font-bold text-[#263016]">PDFs it can send ({know.documents.length})</p>
+            <p className="mb-[7px] text-[9.5px] font-bold text-[#0A2B5E]">PDFs it can send ({know.documents.length})</p>
             {know.documents.length ? (
               <ul className="flex flex-col gap-[4px]">
                 {know.documents.map((d) => (
@@ -1187,7 +1295,7 @@ function KnowledgePanel({ items, know, run, onWebsite }: { items: TrainingItem[]
             ) : (
               <p className="text-[9px] text-[#94a3b8]">None yet (Content → Downloads)</p>
             )}
-            <button type="button" onClick={onWebsite} className="mt-[8px] flex items-center gap-[3px] text-[9px] font-bold text-[#b87712] hover:underline">
+            <button type="button" onClick={onWebsite} className="mt-[8px] flex items-center gap-[3px] text-[9px] font-bold text-[#e85a05] hover:underline">
               And {know.pages.length} website pages it has read <ChevronRight className="h-[11px] w-[11px]" />
             </button>
           </div>
@@ -1196,16 +1304,16 @@ function KnowledgePanel({ items, know, run, onWebsite }: { items: TrainingItem[]
 
       {/* Taught by you */}
       <section>
-        <SectionTitle icon={<NotebookPen className="h-[13px] w-[13px]" />} title="Taught by you" hint="Notes and files Ensis Assist answers from, on top of the website." />
+        <SectionTitle icon={<NotebookPen className="h-[13px] w-[13px]" />} title="Taught by you" hint="Notes and files Swati answers from, on top of the website." />
         <div className="grid gap-[14px] lg:grid-cols-2">
-          <Card icon={<NotebookPen className="h-[14px] w-[14px]" />} title="Write a note" hint="Offers, prices, project details, policies, anything about Ensis.">
-            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title, e.g. Kiosk prices" maxLength={120} className={inputCls} />
+          <Card icon={<NotebookPen className="h-[14px] w-[14px]" />} title="Write a note" hint="Packages, rituals, cities served, policies, anything about Ensis.">
+            <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title, e.g. Droni delivery time" maxLength={120} className={inputCls} />
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
               rows={6}
               maxLength={20000}
-              placeholder="e.g. Our retail kiosks start from ₹1.5 lakh for a 6×4 ft kiosk. Delivery takes about 3 weeks after the design is approved."
+              placeholder="e.g. For Asthi Visarjan in Haridwar we arrange the pandit ji, samagri and a boat at Har Ki Pauri; the family is told the timings on call."
               className={`${inputCls} mt-[8px] h-auto resize-y py-[8px] leading-[1.5]`}
             />
             <AlwaysToggle checked={always} onChange={setAlways} />
@@ -1214,7 +1322,7 @@ function KnowledgePanel({ items, know, run, onWebsite }: { items: TrainingItem[]
             </button>
           </Card>
 
-          <Card icon={<FileUp className="h-[14px] w-[14px]" />} title="Upload a file" hint="PDF, Word (.docx), .txt, .md or .csv, up to 20 MB. Its text is read once and Ensis Assist answers from it.">
+          <Card icon={<FileUp className="h-[14px] w-[14px]" />} title="Upload a file" hint="PDF, Word (.docx), .txt, .md or .csv, up to 20 MB. Its text is read once and Swati answers from it.">
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
@@ -1224,17 +1332,17 @@ function KnowledgePanel({ items, know, run, onWebsite }: { items: TrainingItem[]
                 const dropped = e.dataTransfer.files?.[0];
                 if (dropped) setFile(dropped);
               }}
-              className="flex w-full flex-col items-center justify-center gap-[6px] rounded-[10px] border-2 border-dashed border-[#cbd5e1] bg-[#f8fafc] px-[12px] py-[18px] text-center transition hover:border-[#1c2410]/50"
+              className="flex w-full flex-col items-center justify-center gap-[6px] rounded-[10px] border-2 border-dashed border-[#cbd5e1] bg-[#f8fafc] px-[12px] py-[18px] text-center transition hover:border-[#134698]/50"
             >
-              <FileUp className="h-[22px] w-[22px] text-[#1c2410]" />
+              <FileUp className="h-[22px] w-[22px] text-[#134698]" />
               {file ? (
                 <>
-                  <span className="text-[10px] font-bold text-[#263016]">{file.name}</span>
+                  <span className="text-[10px] font-bold text-[#0A2B5E]">{file.name}</span>
                   <span className="text-[8.5px] text-[#64748b]">{fileSize(file.size)} · click to choose another</span>
                 </>
               ) : (
                 <>
-                  <span className="text-[10px] font-bold text-[#263016]">Drop a file here, or click to choose</span>
+                  <span className="text-[10px] font-bold text-[#0A2B5E]">Drop a file here, or click to choose</span>
                   <span className="text-[8.5px] text-[#64748b]">Company profile, price list, project details, policies…</span>
                 </>
               )}
@@ -1260,7 +1368,7 @@ function KnowledgePanel({ items, know, run, onWebsite }: { items: TrainingItem[]
 
         <div className="mt-[10px]">
           {items.length === 0 ? (
-            <Empty icon={<NotebookPen className="h-[22px] w-[22px]" />} text="Nothing taught yet" hint="Write a note or upload a PDF: Ensis Assist starts using it straight away." />
+            <Empty icon={<NotebookPen className="h-[22px] w-[22px]" />} text="Nothing taught yet" hint="Write a note or upload a PDF: Swati starts using it straight away." />
           ) : (
             <div className="grid gap-[8px] xl:grid-cols-2">
               {items.map((item) => (
@@ -1288,7 +1396,7 @@ const basicsByPage = (basics: KnowledgeOverview["basics"]) => {
 function AlwaysToggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="mt-[8px] flex cursor-pointer items-start gap-[7px] rounded-[8px] bg-[#fff7f0] px-[9px] py-[7px] ring-1 ring-[#fcd3b5]">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-[1px] h-[13px] w-[13px] accent-[#D98E16]" />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-[1px] h-[13px] w-[13px] accent-[#fd6e15]" />
       <span className="text-[9px] leading-[1.4] text-[#7c2d12]">
         <b>Always remember</b>: for short, important facts (an offer, a phone number). Off: it is found by search when a visitor asks about it, best for long text and files.
       </span>
@@ -1302,14 +1410,12 @@ function InstructionsPanel({ items, data, know, run }: { items: TrainingItem[]; 
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [busy, setBusy] = useState(false);
-  const rulesChars = Number(data?.rulesChars) || 0;
-  const maxRulesChars = Number(data?.maxRulesChars) || 8000;
-  const used = Math.min(100, Math.round((rulesChars / (maxRulesChars || 1)) * 100));
+  const used = Math.min(100, Math.round((data.rulesChars / data.maxRulesChars) * 100));
 
   const add = async () => {
     if (!content.trim()) return;
     setBusy(true);
-    const ok = await run(() => chatTrainingApi.add({ kind: "instruction", title, content }), "Instruction added: Ensis Assist follows it from the next message");
+    const ok = await run(() => chatTrainingApi.add({ kind: "instruction", title, content }), "Instruction added: Swati follows it from the next message");
     setBusy(false);
     if (ok) {
       setTitle("");
@@ -1320,20 +1426,20 @@ function InstructionsPanel({ items, data, know, run }: { items: TrainingItem[]; 
   return (
     <div className="flex flex-col gap-[16px]">
       <div className="grid gap-[14px] lg:grid-cols-[minmax(0,380px)_1fr]">
-        <Card icon={<ScrollText className="h-[14px] w-[14px]" />} title="Add an instruction" hint="How Ensis Assist should behave or what it should say. It follows these in every chat and call.">
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (optional), e.g. Site visits" maxLength={120} className={inputCls} />
+        <Card icon={<ScrollText className="h-[14px] w-[14px]" />} title="Add an instruction" hint="How Swati should behave or what it should say. It follows these in every chat.">
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (optional), e.g. Condolences" maxLength={120} className={inputCls} />
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
             rows={5}
             maxLength={20000}
-            placeholder="e.g. Always offer a free site visit for projects in Delhi NCR."
+            placeholder="e.g. When someone has just lost a family member, offer condolences first and give the helpline."
             className={`${inputCls} mt-[8px] h-auto resize-y py-[8px] leading-[1.5]`}
           />
           <p className="mt-[8px] text-[8.5px] font-semibold uppercase tracking-[0.06em] text-[#94a3b8]">Examples</p>
           <div className="mt-[4px] flex flex-col gap-[4px]">
             {EXAMPLE_INSTRUCTIONS.map((example) => (
-              <button key={example} type="button" onClick={() => setContent(example)} className="rounded-[7px] bg-[#f8fafc] px-[8px] py-[5px] text-left text-[9px] text-[#475569] ring-1 ring-[#e6ebf2] transition hover:ring-[#1c2410]/30">
+              <button key={example} type="button" onClick={() => setContent(example)} className="rounded-[7px] bg-[#f8fafc] px-[8px] py-[5px] text-left text-[9px] text-[#475569] ring-1 ring-[#e6ebf2] transition hover:ring-[#134698]/30">
                 {example}
               </button>
             ))}
@@ -1347,16 +1453,16 @@ function InstructionsPanel({ items, data, know, run }: { items: TrainingItem[]; 
           <div className="mb-[8px] rounded-[10px] bg-[#f8fafc] px-[12px] py-[8px] ring-1 ring-[#e6ebf2]">
             <div className="flex items-center justify-between text-[9px] font-semibold text-[#475569]">
               <span>Space used by your instructions, “always remember” notes and contact details</span>
-              <span className={used > 90 ? "text-red-600" : "text-[#263016]"}>
-                {rulesChars.toLocaleString()} / {maxRulesChars.toLocaleString()}
+              <span className={used > 90 ? "text-red-600" : "text-[#0A2B5E]"}>
+                {data.rulesChars.toLocaleString()} / {data.maxRulesChars.toLocaleString()}
               </span>
             </div>
             <div className="mt-[5px] h-[5px] overflow-hidden rounded-full bg-[#e2e8f0]">
-              <div className={`h-full rounded-full ${used > 90 ? "bg-red-500" : "bg-gradient-to-r from-[#1c2410] to-[#D98E16]"}`} style={{ width: `${used}%` }} />
+              <div className={`h-full rounded-full ${used > 90 ? "bg-red-500" : "bg-gradient-to-r from-[#134698] to-[#fd6e15]"}`} style={{ width: `${used}%` }} />
             </div>
           </div>
           {items.length === 0 ? (
-            <Empty icon={<ScrollText className="h-[22px] w-[22px]" />} text="No instructions of yours yet" hint="Add how Ensis Assist should talk, what to offer, or what to avoid. Its built-in rules are below." />
+            <Empty icon={<ScrollText className="h-[22px] w-[22px]" />} text="No instructions of yours yet" hint="Add how Swati should talk, what to offer, or what to avoid. Its built-in rules are below." />
           ) : (
             <div className="flex flex-col gap-[8px]">
               {items.map((item) => (
@@ -1368,7 +1474,7 @@ function InstructionsPanel({ items, data, know, run }: { items: TrainingItem[]; 
       </div>
 
       <section>
-        <SectionTitle icon={<BrainCircuit className="h-[13px] w-[13px]" />} title="Built-in rules (always on)" hint="How Ensis Assist is set up to behave. Read-only: your instructions above come on top of these." />
+        <SectionTitle icon={<BrainCircuit className="h-[13px] w-[13px]" />} title="Built-in rules (always on)" hint="How Swati is set up to behave. Read-only: your instructions above come on top of these." />
         <div className="grid gap-[8px] xl:grid-cols-2">
           {know.rules.map((r) => (
             <Expandable key={r.title} icon={<ScrollText className="h-[14px] w-[14px]" />} title={r.title} meta={`${r.text.length.toLocaleString()} characters`} text={r.text} />
@@ -1394,8 +1500,8 @@ function ItemCard({ item, run }: { item: TrainingItem; run: Run }) {
     return ok;
   };
 
-  const remove = () => {
-    if (!window.confirm(`Delete "${item.title || "this item"}"? Ensis Assist will forget it.`)) return;
+  const remove = async () => {
+    if (!(await askFirst({ title: `Delete "${item.title || "this item"}"?`, text: "Swati will forget it.", confirm: "Delete", danger: true }))) return;
     void run(() => chatTrainingApi.remove(item._id), "Deleted");
   };
 
@@ -1410,7 +1516,7 @@ function ItemCard({ item, run }: { item: TrainingItem; run: Run }) {
   return (
     <div className={`rounded-[12px] border bg-white p-[11px] transition ${item.enabled ? "border-[#e2e8f0]" : "border-dashed border-[#cbd5e1] opacity-70"}`}>
       <div className="flex items-start gap-[9px]">
-        <span className={`grid h-[32px] w-[32px] shrink-0 place-items-center rounded-[9px] ${item.kind === "instruction" ? "bg-[#eef3fb] text-[#1c2410]" : item.kind === "file" ? "bg-red-50 text-red-600" : "bg-[#fff1e6] text-[#b87712]"}`}>
+        <span className={`grid h-[32px] w-[32px] shrink-0 place-items-center rounded-[9px] ${item.kind === "instruction" ? "bg-[#eef3fb] text-[#134698]" : item.kind === "file" ? "bg-red-50 text-red-600" : "bg-[#fff1e6] text-[#e85a05]"}`}>
           <Icon className="h-[15px] w-[15px]" />
         </span>
         <div className="min-w-0 flex-1">
@@ -1418,9 +1524,9 @@ function ItemCard({ item, run }: { item: TrainingItem; run: Run }) {
             <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} className={`${inputCls} h-[30px]`} placeholder="Title" />
           ) : (
             <div className="flex flex-wrap items-center gap-[6px]">
-              <p className="truncate text-[11px] font-bold text-[#263016]">{item.title || (item.kind === "instruction" ? "Instruction" : "Note")}</p>
+              <p className="truncate text-[11px] font-bold text-[#0A2B5E]">{item.title || (item.kind === "instruction" ? "Instruction" : "Note")}</p>
               {item.kind !== "instruction" && (
-                <span className={`rounded-full px-[7px] py-[1px] text-[7.5px] font-bold uppercase tracking-wide ${item.always ? "bg-[#fff1e6] text-[#b87712]" : "bg-[#eef3fb] text-[#1c2410]"}`}>
+                <span className={`rounded-full px-[7px] py-[1px] text-[7.5px] font-bold uppercase tracking-wide ${item.always ? "bg-[#fff1e6] text-[#e85a05]" : "bg-[#eef3fb] text-[#134698]"}`}>
                   {item.always ? "Always remembered" : "Found by search"}
                 </span>
               )}
@@ -1429,7 +1535,7 @@ function ItemCard({ item, run }: { item: TrainingItem; run: Run }) {
           )}
           <p className="mt-[2px] text-[8px] text-[#94a3b8]">{meta.join(" · ")}</p>
         </div>
-        <Switch checked={item.enabled} disabled={busy} onChange={(on) => void save({ enabled: on }, on ? "Turned on" : "Turned off: Ensis Assist ignores it")} />
+        <Switch checked={item.enabled} disabled={busy} onChange={(on) => void save({ enabled: on }, on ? "Turned on" : "Turned off: Swati ignores it")} />
       </div>
 
       {editing ? (
@@ -1495,12 +1601,12 @@ function WebsitePanel({ data, know, run }: { data: TrainingOverview; know: Knowl
 
   return (
     <div className="flex flex-col gap-[14px]">
-      <Card icon={<Globe className="h-[14px] w-[14px]" />} title="Website knowledge" hint="Ensis Assist reads the website by itself once a day: every page, the FAQs, job openings, downloads and contact details.">
+      <Card icon={<Globe className="h-[14px] w-[14px]" />} title="Website knowledge" hint="Swati knows Ensis's services, packages, offices and contact details, plus the sources published in the Chatbot Manager (AI Knowledge).">
         <div className="grid gap-[8px] sm:grid-cols-4">
-          <Stat label="Pages read" value={(know?.pages?.length ?? 0).toLocaleString()} />
-          <Stat label="Website passages" value={(data?.counts?.website ?? 0).toLocaleString()} />
-          <Stat label="From your notes & files" value={(data?.counts?.taught ?? 0).toLocaleString()} />
-          <Stat label="Re-read" value="Every 24 hours" />
+          <Stat label="Sources" value={know.pages.length.toLocaleString()} />
+          <Stat label="Published sources" value={data.counts.website.toLocaleString()} />
+          <Stat label="From your notes & files" value={data.counts.taught.toLocaleString()} />
+          <Stat label="Built-in topics" value={know.basics.length.toLocaleString()} />
         </div>
         <div className="mt-[10px] flex flex-wrap items-center gap-[10px]">
           <button
@@ -1508,21 +1614,21 @@ function WebsitePanel({ data, know, run }: { data: TrainingOverview; know: Knowl
             disabled={busy}
             onClick={async () => {
               setBusy(true);
-              await run(() => chatTrainingApi.reindex(), "Website read again");
+              await run(() => chatTrainingApi.reindex(), "Knowledge refreshed");
               setBusy(false);
             }}
             className={primaryBtn}
           >
             {busy ? <Loader2 className="h-[13px] w-[13px] animate-spin" /> : <RefreshCw className="h-[13px] w-[13px]" />}
-            {busy ? "Reading the website…" : "Re-read website now"}
+            {busy ? "Refreshing…" : "Refresh knowledge now"}
           </button>
-          <p className="text-[9px] text-[#64748b]">Changed something on the website? Re-read it so Ensis Assist knows now. It takes a minute or two.</p>
+          <p className="text-[9px] text-[#64748b]">Added notes or files before the OpenAI key was set? Refresh so Swati can search them. To change a source, use Chatbot Manager → AI Knowledge.</p>
         </div>
       </Card>
 
       <section>
         <div className="mb-[8px] flex flex-wrap items-center justify-between gap-[8px]">
-          <SectionTitle icon={<Globe className="h-[13px] w-[13px]" />} title={`Pages Ensis Assist has read (${pages.length})`} hint="Click a page to see the text it learned from it." />
+          <SectionTitle icon={<Globe className="h-[13px] w-[13px]" />} title={`Sources Swati answers from (${pages.length})`} hint="Click a source to see its text." />
           <div className="relative w-full max-w-[280px]">
             <Search className="pointer-events-none absolute left-[10px] top-1/2 h-[12px] w-[12px] -translate-y-1/2 text-[#94a3b8]" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search pages or text" className={`${inputCls} pl-[28px]`} />
@@ -1547,14 +1653,14 @@ function WebsitePanel({ data, know, run }: { data: TrainingOverview; know: Knowl
 
 function ModelPanel({ data }: { data: TrainingOverview }) {
   return (
-    <Card icon={<Cpu className="h-[14px] w-[14px]" />} title="Chat model" hint="The OpenAI models behind Ensis Assist. They are set on the server (.env), not here.">
+    <Card icon={<Cpu className="h-[14px] w-[14px]" />} title="Chat model" hint="The OpenAI models behind Swati. They are set on the server (.env), not here.">
       <div className="grid gap-[8px] sm:grid-cols-3">
-        <Stat label="Typed chat" value={data?.model || "gpt-4o-mini"} />
-        <Stat label="Voice calls" value={data?.voiceModel || "gpt-realtime-2.1-mini"} />
-        <Stat label="Status" value={data?.aiReady ? "Connected" : "No OpenAI key"} />
+        <Stat label="Typed chat" value={data.model} />
+        <Stat label="Voice (read aloud)" value={data.voiceModel} />
+        <Stat label="Status" value={data.aiReady ? "Connected" : "No OpenAI key"} />
       </div>
       <p className="mt-[10px] text-[9.5px] leading-[1.5] text-[#475569]">
-        Nothing here retrains the model itself. What you set on this page is given to Ensis Assist with every message, so a change works from the next message on, and can be turned off or deleted any time.
+        Nothing here retrains the model itself. What you set on this page is given to Swati with every message, so a change works from the next message on, and can be turned off or deleted any time.
       </p>
     </Card>
   );
@@ -1562,30 +1668,13 @@ function ModelPanel({ data }: { data: TrainingOverview }) {
 
 /* ───────────────────────── Test chat ───────────────────────── */
 
-/* Talk to Ensis Assist as a visitor would, typing or by voice, with everything on this page. The workflow lights up the
+/* Talk to Swati as a visitor would, typing or by voice, with everything on this page. The workflow lights up the
    steps it takes. Nothing is saved: no chat, no lead, no warning. Voice: the browser writes down what you say (Chrome or
-   Edge) and the reply is read out in Ensis Assist's own voice. */
+   Edge) and the reply is read out in Swati's own voice. */
 type TestMessage = { role: "user" | "assistant"; content: string; searched?: TrainingTestReply["searched"]; error?: boolean; note?: string };
 type FlowApi = { greeting: () => void; thinking: () => void; replied: (trace: string[]) => void; failed: () => void };
 
 // The browser's speech recognition (Chrome, Edge); not in every browser's types
-type Recognition = {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult: ((e: { results: ArrayLike<{ 0: { transcript: string }; isFinal: boolean }> }) => void) | null;
-  onerror: ((e: { error: string }) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-  abort: () => void;
-};
-const speechRecognition = (): (new () => Recognition) | undefined => {
-  if (typeof window === "undefined") return undefined;
-  const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
-  return w.SpeechRecognition || w.webkitSpeechRecognition;
-};
-
 function TestChat({ settings, status, flowApi, onClose }: { settings: ChatbotSettings | null; status: string; flowApi: FlowApi; onClose: () => void }) {
   const greetingText = settings ? [settings.greeting.en.title, settings.greeting.en.chat].filter(Boolean).join("\n") : "";
   const [messages, setMessages] = useState<TestMessage[]>(() => (greetingText ? [{ role: "assistant", content: greetingText, note: "Greeting" }] : []));
@@ -1594,10 +1683,11 @@ function TestChat({ settings, status, flowApi, onClose }: { settings: ChatbotSet
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [speakReplies, setSpeakReplies] = useState(true);
-  const [voiceLang, setVoiceLang] = useState<"en-IN" | "hi-IN">("en-IN");
+  const [transcribing, setTranscribing] = useState(false);
   const [note, setNote] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
-  const recRef = useRef<Recognition | null>(null);
+  const recRef = useRef<MediaRecorder | null>(null);
+  const recTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const messagesRef = useRef(messages);
   useEffect(() => {
@@ -1619,7 +1709,7 @@ function TestChat({ settings, status, flowApi, onClose }: { settings: ChatbotSet
     setSpeaking(false);
   };
 
-  // Read out in Ensis Assist's voice
+  // Read out in Swati's voice
   const speak = async (text: string) => {
     stopAudio();
     const id = speechRef.current;
@@ -1649,7 +1739,7 @@ function TestChat({ settings, status, flowApi, onClose }: { settings: ChatbotSet
     return () => {
       closedRef.current = true;
       speechRef.current += 1;
-      recRef.current?.abort();
+      if (recRef.current?.state === "recording") recRef.current.stop();
       audioRef.current?.pause();
       audioRef.current = null;
     };
@@ -1685,206 +1775,291 @@ function TestChat({ settings, status, flowApi, onClose }: { settings: ChatbotSet
     }
   };
 
-  // Speak instead of typing: what you say is written down, then sent
-  const listen = () => {
+  // Speak instead of typing: tap the mic, speak (Hindi or English), tap again. OpenAI writes it down (as on the website)
+  // and it is sent.
+  const listen = async () => {
     if (listening) {
-      recRef.current?.stop();
+      if (recRef.current?.state === "recording") recRef.current.stop();
       return;
     }
-    const Ctor = speechRecognition();
-    if (!Ctor) {
-      setNote("Voice input works in Chrome or Edge. You can still type.");
+    if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setNote("This browser can't record the microphone. You can still type.");
       return;
     }
     stopAudio();
-    const rec = new Ctor();
-    rec.lang = voiceLang;
-    rec.interimResults = true;
-    rec.continuous = false;
-    let finalText = "";
-    rec.onresult = (e) => {
-      let interim = "";
-      finalText = "";
-      for (let i = 0; i < e.results.length; i++) {
-        const r = e.results[i];
-        if (r.isFinal) finalText += r[0].transcript;
-        else interim += r[0].transcript;
-      }
-      setDraft(`${finalText} ${interim}`.trim());
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch (error) {
+      const name = (error as DOMException)?.name;
+      setNote(
+        name === "NotAllowedError"
+          ? "The microphone is blocked: click the lock icon in the address bar, allow the microphone, then tap the mic again."
+          : name === "NotFoundError"
+            ? "No microphone was found on this device."
+            : "The microphone couldn't start. You can still type."
+      );
+      return;
+    }
+    const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((m) => MediaRecorder.isTypeSupported?.(m)) || "";
+    const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+    const parts: Blob[] = [];
+    rec.ondataavailable = (e) => {
+      if (e.data.size) parts.push(e.data);
     };
-    rec.onerror = (e) => {
-      setNote(e.error === "not-allowed" ? "The microphone is blocked: allow it from the address bar." : e.error === "no-speech" ? "I didn't hear anything. Tap the mic and speak." : "");
-    };
-    rec.onend = () => {
-      setListening(false);
+    rec.onstop = async () => {
+      stream.getTracks().forEach((track) => track.stop());
+      clearTimeout(recTimerRef.current);
       recRef.current = null;
-      if (finalText.trim()) void send(finalText);
+      setListening(false);
+      if (closedRef.current) return;
+      const blob = new Blob(parts, { type: rec.mimeType || "audio/webm" });
+      if (blob.size < 1500) {
+        setNote("I didn't hear anything. Tap the mic and speak.");
+        return;
+      }
+      setTranscribing(true);
+      try {
+        const said = await chatTrainingApi.transcribe(blob);
+        if (said) void send(said);
+        else setNote("I couldn't make that out. Please try again.");
+      } catch (e) {
+        setNote((e as Error).message || "The recording couldn't be understood. Please try again.");
+      } finally {
+        setTranscribing(false);
+      }
     };
     recRef.current = rec;
     rec.start();
     setListening(true);
+    // At most 30 seconds
+    recTimerRef.current = setTimeout(() => {
+      if (rec.state === "recording") rec.stop();
+    }, 30000);
   };
 
-  const headerStatus = listening ? "Listening… speak now" : speaking ? "Speaking…" : status || (busy ? "Thinking…" : "Ready");
+  const headerStatus = listening ? "Listening… tap the mic to send" : transcribing ? "Writing down what you said…" : speaking ? "Speaking…" : status || (busy ? "Thinking…" : "Ready");
 
   return (
-    <aside className="fixed bottom-0 right-0 top-0 z-[55] flex w-full max-w-[400px] flex-col border-l border-[#e2e8f0] bg-white shadow-[-12px_0_30px_-12px_rgba(10,30,74,0.35)]">
-      <div className="flex items-center gap-[10px] border-b border-[#e8ecf2] bg-gradient-to-r from-[#0A2050] to-[#1c2410] px-[14px] py-[11px] text-white">
-        <span className="relative grid h-[34px] w-[34px] place-items-center rounded-full bg-white/15">
-          <BrainCircuit className="h-[17px] w-[17px]" />
-          <span className={`absolute -bottom-px -right-px h-[10px] w-[10px] rounded-full border-2 border-[#1c2410] ${busy || listening || speaking ? "animate-pulse bg-[#D98E16]" : "bg-[#22c55e]"}`} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-bold">Test Ensis Assist</p>
-          <p className="truncate text-[8.5px] text-white/80">{headerStatus}</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            if (speakReplies) stopAudio();
-            setSpeakReplies((v) => !v);
-          }}
-          title={speakReplies ? "Replies are read out" : "Replies are not read out"}
-          aria-label={speakReplies ? "Turn off voice replies" : "Turn on voice replies"}
-          className={`grid h-[28px] w-[28px] place-items-center rounded-full ${speakReplies ? "bg-white text-[#1c2410]" : "bg-white/15 text-white"}`}
-        >
-          {speakReplies ? <Volume2 className="h-[14px] w-[14px]" /> : <VolumeX className="h-[14px] w-[14px]" />}
-        </button>
-        {messages.length > 1 && (
+    // Same look as Swati on the website: deep maroon header with a gold wave, cream body over the ghat artwork
+    <aside className="fixed bottom-0 right-0 top-0 z-[55] flex w-full max-w-[400px] flex-col border-l border-[#ecd3a6] bg-[#fdf7ec] shadow-[-14px_0_34px_-12px_rgba(90,14,25,0.45)]">
+      <header className="relative shrink-0 bg-[linear-gradient(135deg,#560d18_0%,#76192a_55%,#8f2433_100%)] px-[14px] pb-[20px] pt-[14px] text-white">
+        <TestLotus className="pointer-events-none absolute left-1/2 top-[3px] h-[12px] w-[22px] -translate-x-1/2 text-[#e8b85a]" />
+        <div className="relative flex items-center gap-[10px]">
+          <span className="relative shrink-0">
+            <span className={`grid h-[42px] w-[42px] place-items-center overflow-hidden rounded-full bg-[#fff3df] ring-[3px] ring-[#e8b85a] ${speaking ? "animate-pulse" : ""}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/swati-avatar.png" alt="Swati" className="h-full w-full object-cover" />
+            </span>
+            <span className={`absolute -bottom-px -right-px h-[12px] w-[12px] rounded-full border-2 border-white ${busy || listening || speaking ? "animate-pulse bg-[#f6b04a]" : "bg-[#22c55e]"}`} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-center gap-[6px]">
+              <p className="truncate text-[12.5px] font-bold">Test Swati</p>
+              <span className="inline-flex shrink-0 items-center gap-[3px] rounded-full border border-[#e8b85a]/60 bg-white/10 px-[7px] py-px text-[7.5px] font-semibold text-[#f6d58a]">
+                <Sparkles className="h-[9px] w-[9px]" /> AI Assistant
+              </span>
+            </div>
+            <p className={`truncate text-[8.5px] font-semibold ${busy || listening || speaking ? "text-[#fcd98a]" : "text-white/85"}`}>{headerStatus}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (speakReplies) stopAudio();
+              setSpeakReplies((v) => !v);
+            }}
+            title={speakReplies ? "Replies are read out" : "Replies are not read out"}
+            aria-label={speakReplies ? "Turn off voice replies" : "Turn on voice replies"}
+            className={`grid h-[28px] w-[28px] place-items-center rounded-full ring-1 ring-white/10 transition ${speakReplies ? "bg-[#fff3df] text-[#8f2433]" : "bg-white/15 text-white hover:bg-white/25"}`}
+          >
+            {speakReplies ? <Volume2 className="h-[14px] w-[14px]" /> : <VolumeX className="h-[14px] w-[14px]" />}
+          </button>
+          {messages.length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                stopAudio();
+                setMessages(greetingText ? [{ role: "assistant", content: greetingText, note: "Greeting" }] : []);
+                flowApi.greeting();
+              }}
+              className="rounded-full bg-white/15 px-[9px] py-[3px] text-[8.5px] font-bold ring-1 ring-white/10 hover:bg-white/25"
+            >
+              Restart
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
               stopAudio();
-              setMessages(greetingText ? [{ role: "assistant", content: greetingText, note: "Greeting" }] : []);
-              flowApi.greeting();
+              onClose();
             }}
-            className="rounded-full bg-white/15 px-[9px] py-[3px] text-[8.5px] font-bold hover:bg-white/25"
+            aria-label="Close"
+            className="grid h-[28px] w-[28px] place-items-center rounded-full bg-white/15 ring-1 ring-white/10 hover:bg-white/25"
           >
-            Restart
+            <X className="h-[14px] w-[14px]" />
           </button>
-        )}
-        <button
-          type="button"
-          onClick={() => {
-            stopAudio();
-            onClose();
-          }}
-          aria-label="Close"
-          className="grid h-[28px] w-[28px] place-items-center rounded-full bg-white/15 hover:bg-white/25"
-        >
-          <X className="h-[14px] w-[14px]" />
-        </button>
-      </div>
-      <div className="flex items-center gap-[6px] border-b border-[#e8ecf2] bg-[#fff7f0] px-[12px] py-[5px] text-[8.5px] text-[#9a3412]">
-        <Sparkles className="h-[11px] w-[11px] shrink-0" /> Test only: nothing is saved, no lead is sent. Watch the workflow light up as it works.
+        </div>
+        <svg aria-hidden viewBox="0 0 400 20" preserveAspectRatio="none" className="absolute -bottom-px left-0 h-[18px] w-full">
+          <path d="M0 20V12C90 24 210 -2 400 8V20Z" fill="#fdf7ec" />
+          <path d="M0 12C90 24 210 -2 400 8" fill="none" stroke="#e1aa4b" strokeWidth="2.4" />
+        </svg>
+      </header>
+      <div className="flex shrink-0 items-center gap-[6px] px-[14px] pb-[4px] pt-[2px] text-[8.5px] font-medium text-[#8a4b16]">
+        <Sparkles className="h-[11px] w-[11px] shrink-0 text-[#c08a2e]" /> Test only: nothing is saved, no lead is sent. Watch the workflow light up as it works.
       </div>
 
-      <div ref={listRef} className="flex-1 overflow-y-auto bg-[#eaf0f8] px-[12px] py-[12px]" style={{ backgroundImage: "url(/chat-doodle.svg)", backgroundSize: "360px 360px" }}>
-        <div className="flex flex-col gap-[10px]">
-          {messages.map((m, i) =>
-            m.role === "user" ? (
-              <div key={i} className="ml-auto max-w-[82%] whitespace-pre-wrap rounded-[12px] rounded-br-[3px] bg-gradient-to-br from-[#1c2410] to-[#263016] px-[11px] py-[8px] text-[10.5px] leading-[1.5] text-white">
-                {m.content}
-              </div>
-            ) : (
-              <div key={i} className="max-w-[88%]">
-                {m.note && <p className="mb-[2px] pl-[2px] text-[7.5px] font-bold uppercase tracking-wide text-[#b87712]">{m.note}</p>}
-                <div className={`whitespace-pre-wrap rounded-[12px] rounded-bl-[3px] px-[11px] py-[8px] text-[10.5px] leading-[1.5] shadow-sm ring-1 ${m.error ? "bg-red-50 text-red-700 ring-red-200" : "bg-white text-[#1e293b] ring-black/5"}`}>
+      {/* Messages over the same ghat artwork as the website's chat (the artwork stays put while they scroll) */}
+      <div className="relative min-h-0 flex-1 bg-[linear-gradient(#fdf7ec,#f7ead3)]">
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute -left-[60px] -top-[44px] h-[170px] w-[170px] bg-contain bg-no-repeat opacity-35" style={{ backgroundImage: "url(/chatbot/mandala.svg)" }} />
+          <div className="absolute right-0 top-0 h-[70px] w-[48%] bg-contain bg-right-top bg-no-repeat opacity-75" style={{ backgroundImage: "url(/chatbot/temple-top.svg)" }} />
+          <span className="absolute left-1/2 top-[30%] -translate-x-1/2 -translate-y-1/2 select-none text-[150px] leading-none text-[#c99a4a] opacity-[0.07]">ॐ</span>
+          <div className="absolute inset-x-0 bottom-0 h-[60%] bg-bottom bg-no-repeat [background-size:100%_auto]" style={{ backgroundImage: "url(/chatbot/bg.svg)" }} />
+        </div>
+        <div ref={listRef} className="absolute inset-0 overflow-y-auto px-[12px] pb-[14px] pt-[6px]">
+          <p className="mb-[10px] text-center text-[9.5px] font-semibold tracking-[0.06em] text-[#8a4b16]/80" lang="sa">
+            ॐ शान्तिः शान्तिः शान्तिः
+          </p>
+          <div className="flex flex-col gap-[10px]">
+            {messages.map((m, i) =>
+              m.role === "user" ? (
+                <div
+                  key={i}
+                  className="ml-auto max-w-[82%] whitespace-pre-wrap rounded-[16px] rounded-tr-[5px] bg-[linear-gradient(135deg,#8f2433,#6b1420)] px-[12px] py-[8px] text-[10.5px] font-medium leading-[1.5] text-white shadow-[0_8px_18px_-10px_rgba(107,20,32,0.7)]"
+                >
                   {m.content}
                 </div>
-                {m.searched?.map((s, k) => (
-                  <details key={k} className="mt-[4px] rounded-[8px] bg-white/80 px-[8px] py-[4px] text-[8.5px] text-[#475569] ring-1 ring-[#e2e8f0]">
-                    <summary className="flex cursor-pointer items-center gap-[4px] font-semibold text-[#1c2410]">
-                      <Search className="h-[10px] w-[10px]" /> Searched “{s.query}” · {s.results.length} found
-                    </summary>
-                    <ul className="mt-[4px] flex flex-col gap-[3px]">
-                      {s.results.map((r, j) => (
-                        <li key={j}>
-                          <b className="text-[#263016]">{r.title || "Website"}</b>
-                          {r.url ? <span className="text-[#94a3b8]"> {r.url}</span> : <span className="text-[#b87712]"> (your note / file)</span>}
-                          <span className="block text-[#64748b]">{r.text}…</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                ))}
+              ) : (
+                <div key={i} className="flex max-w-[92%] items-start gap-[7px]">
+                  <span className="grid h-[30px] w-[30px] shrink-0 place-items-center overflow-hidden rounded-full bg-[#fff3df] ring-2 ring-[#d9a441]/80">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src="/swati-avatar.png" alt="" className="h-full w-full object-cover" />
+                  </span>
+                  <div className="min-w-0">
+                    {m.note && <p className="mb-[2px] pl-[2px] text-[7.5px] font-bold uppercase tracking-wide text-[#8f2433]">{m.note}</p>}
+                    <div
+                      className={`whitespace-pre-wrap rounded-[16px] rounded-tl-[5px] border px-[12px] py-[8px] text-[10.5px] font-medium leading-[1.55] shadow-[0_8px_18px_-12px_rgba(110,40,20,0.4)] ${m.error ? "border-red-200 bg-red-50 text-red-700" : "border-[#ecd3a6] bg-[#fffaf1]/95 text-[#4a2a1a]"
+                        }`}
+                    >
+                      {m.content}
+                    </div>
+                    {m.searched?.map((s, k) => (
+                      <details key={k} className="mt-[4px] rounded-[10px] border border-[#ecd3a6] bg-[#fffaf1]/90 px-[8px] py-[4px] text-[8.5px] text-[#6f5a43]">
+                        <summary className="flex cursor-pointer items-center gap-[4px] font-semibold text-[#8f2433]">
+                          <Search className="h-[10px] w-[10px]" /> Searched “{s.query}” · {s.results.length} found
+                        </summary>
+                        <ul className="mt-[4px] flex flex-col gap-[3px]">
+                          {s.results.map((r, j) => (
+                            <li key={j}>
+                              <b className="text-[#6b1420]">{r.title || "Website"}</b>
+                              {r.url ? <span className="text-[#9c8a74]"> {r.url}</span> : <span className="text-[#c08a2e]"> (your note / file)</span>}
+                              <span className="block text-[#6f5a43]">{r.text}…</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    ))}
+                  </div>
+                </div>
+              ),
+            )}
+            {busy && (
+              <div className="flex items-center gap-[7px]">
+                <span className="grid h-[30px] w-[30px] shrink-0 place-items-center overflow-hidden rounded-full bg-[#fff3df] ring-2 ring-[#d9a441]/80">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/swati-avatar.png" alt="" className="h-full w-full object-cover" />
+                </span>
+                <span className="flex w-fit items-center gap-[6px] rounded-[16px] rounded-tl-[5px] border border-[#ecd3a6] bg-[#fffaf1] px-[11px] py-[8px] text-[9.5px] font-medium text-[#6f5a43]">
+                  <Loader2 className="h-[12px] w-[12px] animate-spin text-[#8f2433]" /> {status || "Thinking…"}
+                </span>
               </div>
-            ),
-          )}
-          {busy && (
-            <div className="flex w-fit items-center gap-[6px] rounded-[12px] bg-white px-[11px] py-[8px] text-[9.5px] text-[#64748b] shadow-sm ring-1 ring-black/5">
-              <Loader2 className="h-[12px] w-[12px] animate-spin" /> {status || "Thinking…"}
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
 
-      {note && <p className="border-t border-[#fde2cc] bg-[#fff7f0] px-[12px] py-[5px] text-[9px] font-semibold text-[#b45309]">{note}</p>}
+      {note && <p className="border-t border-[#ecd3a6] bg-[#fff6e8] px-[12px] py-[5px] text-[9px] font-semibold text-[#8a4b16]">{note}</p>}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void send();
         }}
-        className="flex items-end gap-[6px] border-t border-[#e8ecf2] bg-[#f6f8fc] p-[10px]"
+        className="flex shrink-0 items-end gap-[6px] bg-[#fdf7ec] px-[10px] pb-[10px] pt-[8px]"
       >
         <div className="flex flex-col items-center gap-[3px]">
           <button
             type="button"
-            onClick={listen}
-            disabled={busy}
+            onClick={() => void listen()}
+            disabled={busy || transcribing}
             title={listening ? "Stop listening" : "Speak"}
             aria-label={listening ? "Stop listening" : "Speak"}
-            className={`relative grid h-[38px] w-[38px] place-items-center rounded-full transition disabled:opacity-50 ${listening ? "bg-red-500 text-white" : "bg-white text-[#1c2410] ring-1 ring-[#dbe4f3] hover:bg-[#eef3fb]"}`}
+            className={`relative grid h-[38px] w-[38px] place-items-center rounded-full transition disabled:opacity-50 ${listening ? "bg-red-500 text-white" : "border border-[#8f2433]/25 bg-white text-[#8f2433] hover:bg-[#fbecd2]"
+              }`}
           >
             {listening && <span className="absolute inset-0 animate-ping rounded-full bg-red-400/40" />}
-            {listening ? <MicOff className="relative h-[16px] w-[16px]" /> : <Mic className="h-[16px] w-[16px]" />}
+            {transcribing ? <Loader2 className="h-[16px] w-[16px] animate-spin" /> : listening ? <MicOff className="relative h-[16px] w-[16px]" /> : <Mic className="h-[16px] w-[16px]" />}
           </button>
+          <span title="Speak in Hindi or English: it is found by itself" className="rounded-full border border-[#ecd3a6] bg-[#fffaf1] px-[6px] text-[7.5px] font-bold text-[#6b1420]">
+            हिं / EN
+          </span>
+        </div>
+        <div className="flex min-h-[44px] flex-1 items-end gap-[6px] rounded-[22px] border border-[#ead6b4] bg-white py-[3px] pl-[10px] pr-[3px] shadow-[0_10px_24px_-14px_rgba(110,40,20,0.55)] focus-within:border-[#d9a441]">
+          <TestLotus className="mb-[11px] h-[14px] w-[24px] shrink-0 text-[#8f2433]" />
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void send();
+              }
+            }}
+            rows={1}
+            placeholder={listening ? "Listening… speak, then tap the mic" : transcribing ? "Writing down what you said…" : "Type or tap the mic, e.g. asthi visarjan kahan hota hai?"}
+            className="max-h-[90px] min-h-[36px] flex-1 resize-none bg-transparent px-[2px] py-[9px] text-[10.5px] text-[#3d2a17] outline-none placeholder:text-[#9c8a74]"
+          />
           <button
-            type="button"
-            onClick={() => setVoiceLang((l) => (l === "en-IN" ? "hi-IN" : "en-IN"))}
-            title="The language you will speak in"
-            className="rounded-full bg-white px-[6px] text-[7.5px] font-bold text-[#475569] ring-1 ring-[#e2e8f0]"
+            type="submit"
+            disabled={!draft.trim() || busy}
+            aria-label="Send"
+            className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#9b2a3a,#6b1420)] text-white shadow-[0_6px_14px_-6px_rgba(107,20,32,0.8)] transition hover:brightness-110 disabled:opacity-55"
           >
-            {voiceLang === "en-IN" ? "EN" : "हिं"}
+            <Send className="h-[15px] w-[15px] -translate-x-px translate-y-px" />
           </button>
         </div>
-        <textarea
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              void send();
-            }
-          }}
-          rows={1}
-          placeholder={listening ? "Listening…" : "Type or tap the mic, e.g. kiosk ka price kya hai?"}
-          className="max-h-[90px] min-h-[38px] flex-1 resize-none rounded-[10px] bg-white px-[11px] py-[10px] text-[10.5px] text-[#111b21] outline-none ring-1 ring-[#e3e9f2] focus:ring-[#1c2410]/30"
-        />
-        <button type="submit" disabled={!draft.trim() || busy} aria-label="Send" className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[10px] bg-[#D98E16] text-white transition hover:bg-[#b87712] disabled:bg-[#fdb98f]">
-          <Send className="h-[15px] w-[15px]" />
-        </button>
       </form>
     </aside>
+  );
+}
+
+// Lotus outline, as in the website's chat
+function TestLotus({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 20" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
+      <path d="M16 2c3 4 3 9 0 14c-3-5-3-10 0-14z" />
+      <path d="M16 16c-5-1-9-5-10-10c5 1 9 5 10 10z" />
+      <path d="M16 16c5-1 9-5 10-10c-5 1-9 5-10 10z" />
+      <path d="M3 13c4 5 22 5 26 0" />
+    </svg>
   );
 }
 
 /* ───────────────────────── Small pieces ───────────────────────── */
 
 const inputCls =
-  "h-[34px] w-full rounded-[8px] border border-[#e2e8f0] bg-white px-[10px] text-[10.5px] text-[#1e293b] outline-none transition placeholder:text-[#94a3b8] focus:border-[#1c2410]/40 focus:ring-2 focus:ring-[#1c2410]/10";
+  "h-[34px] w-full rounded-[8px] border border-[#e2e8f0] bg-white px-[10px] text-[10.5px] text-[#1e293b] outline-none transition placeholder:text-[#94a3b8] focus:border-[#134698]/40 focus:ring-2 focus:ring-[#134698]/10";
 const primaryBtn =
-  "flex h-[32px] items-center justify-center gap-[6px] rounded-[8px] bg-[#263016] px-[14px] text-[10px] font-bold text-white transition hover:bg-[#1c2410] disabled:cursor-not-allowed disabled:opacity-50";
+  "flex h-[32px] items-center justify-center gap-[6px] rounded-[8px] bg-[#0A2B5E] px-[14px] text-[10px] font-bold text-white transition hover:bg-[#134698] disabled:cursor-not-allowed disabled:opacity-50";
 const ghostBtn =
-  "flex h-[26px] items-center gap-[4px] rounded-[7px] border border-[#e2e8f0] bg-white px-[9px] text-[9px] font-semibold text-[#475569] transition hover:border-[#1c2410]/40 hover:text-[#263016] disabled:opacity-50";
+  "flex h-[26px] items-center gap-[4px] rounded-[7px] border border-[#e2e8f0] bg-white px-[9px] text-[9px] font-semibold text-[#475569] transition hover:border-[#134698]/40 hover:text-[#0A2B5E] disabled:opacity-50";
 
 function Card({ icon, title, hint, children }: { icon: ReactNode; title: string; hint: string; children: ReactNode }) {
   return (
     <div className="rounded-[12px] border border-[#e2e8f0] bg-white p-[14px]" style={{ boxShadow: "rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.08) 0px 0px 0px 1px" }}>
       <div className="mb-[10px] flex items-start gap-[8px]">
-        <span className="grid h-[28px] w-[28px] shrink-0 place-items-center rounded-[8px] bg-[#fff1e6] text-[#b87712]">{icon}</span>
+        <span className="grid h-[28px] w-[28px] shrink-0 place-items-center rounded-[8px] bg-[#fff1e6] text-[#e85a05]">{icon}</span>
         <div>
-          <p className="text-[11.5px] font-bold text-[#263016]">{title}</p>
+          <p className="text-[11.5px] font-bold text-[#0A2B5E]">{title}</p>
           <p className="text-[9px] leading-[1.45] text-[#64748b]">{hint}</p>
         </div>
       </div>
@@ -1896,9 +2071,9 @@ function Card({ icon, title, hint, children }: { icon: ReactNode; title: string;
 function SectionTitle({ icon, title, hint }: { icon: ReactNode; title: string; hint: string }) {
   return (
     <div className="mb-[8px] flex items-start gap-[7px]">
-      <span className="mt-[1px] grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[6px] bg-[#263016] text-white">{icon}</span>
+      <span className="mt-[1px] grid h-[22px] w-[22px] shrink-0 place-items-center rounded-[6px] bg-[#0A2B5E] text-white">{icon}</span>
       <div>
-        <p className="text-[11.5px] font-bold text-[#263016]">{title}</p>
+        <p className="text-[11.5px] font-bold text-[#0A2B5E]">{title}</p>
         {hint && <p className="text-[9px] text-[#64748b]">{hint}</p>}
       </div>
     </div>
@@ -1909,9 +2084,9 @@ function Expandable({ icon, title, meta, text }: { icon: ReactNode; title: strin
   return (
     <details className="group rounded-[12px] border border-[#e2e8f0] bg-white p-[10px] open:shadow-[0_8px_20px_-14px_rgba(10,30,74,0.4)]">
       <summary className="flex cursor-pointer list-none items-center gap-[9px]">
-        <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[8px] bg-[#eef3fb] text-[#1c2410]">{icon}</span>
+        <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[8px] bg-[#eef3fb] text-[#134698]">{icon}</span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[10.5px] font-bold text-[#263016]">{title}</span>
+          <span className="block truncate text-[10.5px] font-bold text-[#0A2B5E]">{title}</span>
           <span className="block truncate text-[8px] text-[#94a3b8]">{meta}</span>
         </span>
         <ChevronRight className="h-[14px] w-[14px] shrink-0 text-[#94a3b8] transition group-open:rotate-90" />
@@ -1924,7 +2099,7 @@ function Expandable({ icon, title, meta, text }: { icon: ReactNode; title: strin
 function Field({ label, hint, children }: { label: string; hint: string; children: ReactNode }) {
   return (
     <div>
-      <p className="mb-[4px] text-[9.5px] font-bold text-[#263016]">
+      <p className="mb-[4px] text-[9.5px] font-bold text-[#0A2B5E]">
         {label}
         {hint && <span className="ml-[6px] font-normal text-[#94a3b8]">{hint}</span>}
       </p>
@@ -1936,7 +2111,7 @@ function Field({ label, hint, children }: { label: string; hint: string; childre
 function IconInput({ icon, value, onChange, placeholder }: { icon: ReactNode; value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
     <div className="flex gap-[6px]">
-      <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[8px] bg-[#eef3fb] text-[#1c2410]">{icon}</span>
+      <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[8px] bg-[#eef3fb] text-[#134698]">{icon}</span>
       <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={inputCls} />
     </div>
   );
@@ -1946,7 +2121,7 @@ function LangSwitch({ lang, onChange }: { lang: "en" | "hi"; onChange: (l: "en" 
   return (
     <div className="inline-flex rounded-full bg-[#f1f5f9] p-[3px]">
       {(["en", "hi"] as const).map((l) => (
-        <button key={l} type="button" onClick={() => onChange(l)} className={`rounded-full px-[12px] py-[4px] text-[9.5px] font-bold transition ${lang === l ? "bg-[#263016] text-white shadow" : "text-[#475569]"}`}>
+        <button key={l} type="button" onClick={() => onChange(l)} className={`rounded-full px-[12px] py-[4px] text-[9.5px] font-bold transition ${lang === l ? "bg-[#0A2B5E] text-white shadow" : "text-[#475569]"}`}>
           {l === "en" ? "English" : "Hindi (Hinglish)"}
         </button>
       ))}
@@ -1988,11 +2163,11 @@ function Preview({ title, lines }: { title: string; lines: { bold?: string; text
           .filter((l) => l.text || l.bold)
           .map((l, i) => (
             <div key={i} className="flex items-start gap-[7px]">
-              <span className="grid h-[28px] w-[28px] shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#1c2410] to-[#263016] text-white">
+              <span className="grid h-[28px] w-[28px] shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#134698] to-[#0A2B5E] text-white">
                 <BrainCircuit className="h-[13px] w-[13px]" />
               </span>
               <div className="max-w-[260px] rounded-[12px] rounded-tl-[3px] bg-white px-[10px] py-[7px] text-[10px] leading-[1.5] text-[#1e293b] shadow-sm ring-1 ring-black/5">
-                {l.bold && <p className="font-bold text-[#263016]">{l.bold}</p>}
+                {l.bold && <p className="font-bold text-[#0A2B5E]">{l.bold}</p>}
                 <p className="whitespace-pre-wrap">{l.text}</p>
               </div>
             </div>
@@ -2016,7 +2191,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-[10px] bg-[#f8fafc] px-[11px] py-[8px] ring-1 ring-[#e6ebf2]">
       <p className="text-[8px] font-semibold uppercase tracking-[0.06em] text-[#94a3b8]">{label}</p>
-      <p className="mt-[2px] truncate text-[12px] font-bold text-[#263016]">{value}</p>
+      <p className="mt-[2px] truncate text-[12px] font-bold text-[#0A2B5E]">{value}</p>
     </div>
   );
 }
@@ -2029,7 +2204,7 @@ function Switch({ checked, onChange, disabled }: { checked: boolean; onChange: (
       aria-checked={checked}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      title={checked ? "On: Ensis Assist uses this" : "Off: Ensis Assist ignores this"}
+      title={checked ? "On: Swati uses this" : "Off: Swati ignores this"}
       className={`relative h-[20px] w-[36px] shrink-0 rounded-full transition ${checked ? "bg-[#22c55e]" : "bg-[#cbd5e1]"} disabled:opacity-60`}
     >
       <span className={`absolute top-[2px] h-[16px] w-[16px] rounded-full bg-white shadow transition-all ${checked ? "left-[18px]" : "left-[2px]"}`} />

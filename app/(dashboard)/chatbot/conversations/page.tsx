@@ -1,46 +1,114 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Ban,
+  Bell,
+  BellOff,
   Bot,
   CalendarClock,
   Check,
   CheckCheck,
+  ChevronDown,
+  ClipboardList,
   Copy,
+  Download,
   ExternalLink,
+  FileArchive,
+  FileSpreadsheet,
   FileText,
   Globe,
   Headset,
   Inbox,
   Info,
+  Languages,
   Loader2,
   Lock,
   Mail,
   MessageCircle,
   MessageCircleQuestion,
   MessagesSquare,
+  Paperclip,
   Phone,
+  Presentation,
   RefreshCw,
   Search,
   Send,
-  UserRound,
   Smile,
-  Paperclip,
+  UserRound,
   X,
-  FileSpreadsheet,
-  FileArchive,
-  Presentation,
-  Download,
 } from "lucide-react";
 import typography from "../../pages/PagesTypography.module.css";
 import DateRangeFilter, { rangeLabel, resolveRange, type DateRange } from "@/components/chatbot/DateRangeFilter";
+import TranslateBar from "@/components/chatbot/TranslateBar";
 import { avatarColor, dayLabel, formatDateTime, formatTime, MessageText, pagePath, timeAgo, whatsappLink } from "@/components/chatbot/chatbotUtils";
-import { chatbotApi, type ChatDetail, type ChatFile, type ChatMessage, type ChatSummary } from "@/lib/chatbotApi";
+import { chatbotApi, type ChatDetail, type ChatFile, type ChatMemory, type ChatMessage, type ChatSummary } from "@/lib/chatbotApi";
+
+/* Swati's case notes for the open chat (saved by the backend as the conversation goes on): what the visitor needs,
+   where, what is still pending and the next step. A small button in the chat's header, next to "Online"; the notes
+   open below it when clicked. */
+const NOTE_ROWS: { key: keyof ChatMemory; label: string }[] = [
+  { key: "need", label: "Need" },
+  { key: "urgency", label: "Urgency" },
+  { key: "location", label: "Location" },
+  { key: "preferences", label: "Preferences" },
+  { key: "conclusion", label: "Conclusion" },
+  { key: "pending", label: "Pending" },
+  { key: "nextAction", label: "Next action" },
+  { key: "consent", label: "Consent" },
+];
+function CaseNotes({ memory }: { memory: ChatMemory }) {
+  const [open, setOpen] = useState(false);
+  const urgent = /urgent/i.test(memory.urgency || "");
+  return (
+    <span className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="inline-flex items-center gap-[4px] rounded-full bg-white/15 px-[7px] py-[1px] text-[8.5px] font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/25"
+      >
+        <ClipboardList className="h-[10px] w-[10px]" />
+        Case notes
+        {urgent && <span className="rounded-full bg-red-500 px-[4px] text-[7.5px] font-bold text-white">Urgent</span>}
+        <ChevronDown className={`h-[10px] w-[10px] transition ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <>
+          <button type="button" aria-label="Close case notes" className="fixed inset-0 z-30 cursor-default" onClick={() => setOpen(false)} />
+          <div className="absolute left-0 top-[calc(100%+6px)] z-40 w-[330px] max-w-[80vw] rounded-[10px] border border-[#ecd3a6] bg-[#fffaf1] p-[10px] text-left shadow-[0_12px_30px_-10px_rgba(90,14,25,0.45)]">
+            <p className="flex items-center gap-[5px] text-[10px] font-bold text-[#6b1420]">
+              <ClipboardList className="h-[11px] w-[11px] text-[#a86b16]" />
+              Case notes
+              {memory.updatedAt && <span className="font-normal text-[#9c8a74]">· updated {timeAgo(memory.updatedAt)}</span>}
+            </p>
+            {memory.summary && <p className="mt-[5px] text-[10px] leading-[1.45] text-[#4a2a1a]">{memory.summary}</p>}
+            <dl className="mt-[6px] grid grid-cols-[80px_1fr] gap-x-[8px] gap-y-[2px] text-[10px] leading-[1.4]">
+              {NOTE_ROWS.filter((r) => memory[r.key]).map((r) => (
+                <div key={r.key} className="contents">
+                  <dt className="font-semibold text-[#7a3b12]">{r.label}</dt>
+                  <dd className="text-[#4a2a1a]">{memory[r.key]}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </>
+      )}
+    </span>
+  );
+}
+
+/*
+ * Chat Conversations — every Swati chat, laid out like the Design House admin's page and dressed like Swati's own
+ * chat window on the website (deep maroon, gold and cream, the ghat artwork behind the messages). Chats on the left,
+ * the conversation on the right. Live chat: take a chat over from Swati, write to the visitor (or send a photo or a
+ * document), and hand it back. The visitor's chat window shows your messages within a few seconds, with its chime;
+ * here a chime plays when a visitor writes.
+ */
 
 const PAGE_SIZE = 30;
 // The open chat and the list check for new messages this often (only while this tab is in view)
@@ -49,16 +117,17 @@ const LIST_POLL_MS = 12000;
 // Wrote within this long: shown as online (green dot, top of Recent Chats)
 const ONLINE_MS = 10 * 60 * 1000;
 const RECENT_COUNT = 12;
-// Wallpaper behind the transcript: Ensis architectural wellness sketch
-const DOODLE = { backgroundColor: "#f9f8f5", backgroundImage: "url(/assets/chatbot/bg.webp)", backgroundSize: "cover", backgroundPosition: "bottom" };
+// Swati, the avatar on the website
+const SWATI_AVATAR = "/swati-avatar.png";
+const RING_SHADOW = "rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(90, 14, 25, 0.16) 0px 0px 0px 1px";
+const MAROON = "linear-gradient(135deg,#560d18 0%,#76192a 55%,#8f2433 100%)";
 
 // Emoji picker in the reply box
 const EMOJIS = [
-  "😊", "😀", "😄", "😁", "🙂", "😉", "😍", "🤩", "😇", "🤗", "🤔", "😅",
-  "😂", "🙏", "👍", "👌", "👏", "🙌", "💪", "🤝", "👋", "✌️", "👉", "☝️",
-  "❤️", "🧡", "💙", "💚", "⭐", "✨", "🔥", "🎉", "✅", "☑️", "❌", "⚠️",
-  "📞", "📱", "📧", "📍", "🗓️", "⏰", "📄", "📎", "📷", "🏠", "🏢", "🛋️",
-  "🪑", "🛏️", "🚪", "🪟", "💡", "🖼️", "🪴", "🎨", "📐", "📏", "🛠️", "💰",
+  "🙏", "😊", "🙂", "😇", "🤗", "👍", "👌", "🤝", "👋", "✌️", "👉", "☝️",
+  "❤️", "🧡", "💛", "⭐", "✨", "✅", "☑️", "❌", "⚠️", "ℹ️", "❓", "❗",
+  "📞", "📱", "📧", "📍", "🗓️", "⏰", "📄", "📎", "📷", "🏠", "🚑", "✈️",
+  "🕉️", "🪔", "🌸", "🌼", "🌺", "🪷", "🛕", "🔱", "📿", "🌊", "🕊️", "💐",
 ];
 // What can be attached (the backend checks the same list)
 const ATTACH_ACCEPT = "image/jpeg,image/png,image/webp,image/gif,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip";
@@ -69,13 +138,58 @@ const fileSize = (bytes?: number) =>
 const isImageFile = (file: { type?: string; label?: string; name?: string }) =>
   (file.type || "").startsWith("image/") || /\.(jpe?g|png|webp|gif)$/i.test(file.label || file.name || "");
 
+/* ── The chime when a visitor writes (on / off is remembered in this browser) ── */
+const SOUND_KEY = "mv_admin_chat_sound";
+const soundListeners = new Set<() => void>();
+const readSound = () => {
+  try {
+    return localStorage.getItem(SOUND_KEY) !== "0";
+  } catch {
+    return true;
+  }
+};
+const subscribeSound = (listener: () => void) => {
+  soundListeners.add(listener);
+  return () => {
+    soundListeners.delete(listener);
+  };
+};
+const saveSound = (on: boolean) => {
+  try {
+    localStorage.setItem(SOUND_KEY, on ? "1" : "0");
+  } catch {
+    // remembered for this visit only
+  }
+  soundListeners.forEach((listener) => listener());
+};
+// Soft bell notes, like the website chat's "ding-dong"
+const playNotes = (ctx: AudioContext | null, notes: Array<[freq: number, at: number]>, volume = 0.22) => {
+  if (!ctx || ctx.state !== "running") return;
+  const start = ctx.currentTime;
+  notes.forEach(([freq, at]) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, start + at);
+    gain.gain.exponentialRampToValueAtTime(volume, start + at + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + at + 0.7);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(start + at);
+    osc.stop(start + at + 0.75);
+  });
+};
+
 type ListFilter = "all" | "live" | "leads";
 type Chat = ChatSummary | ChatDetail;
 
-const isLive = (chat?: { agent?: { active: boolean } } | null) => Boolean(chat?.agent?.active);
+const isLive = (chat?: { agent?: { active: boolean }; closed?: boolean } | null) => Boolean(chat?.agent?.active && !chat?.closed);
 const hasLead = (chat: ChatSummary) => Boolean(chat.lead?.phone || chat.lead?.email);
 // The name the visitor gave; without one, their IP stands in for it
-const nameOf = (chat: Chat) => chat.lead?.name?.trim() || "";
+const nameOf = (chat: Chat) => {
+  const name = chat.lead?.name?.trim() || "";
+  return name === "Visitor" ? "" : name;
+};
 const titleOf = (chat: Chat) => nameOf(chat) || chat.visitor?.ip || "Visitor";
 const shortOf = (chat: Chat) => nameOf(chat).split(/\s+/)[0] || chat.visitor?.ip || "Visitor";
 // "Rahul Kumar Sharma" → "RS": first and last name
@@ -87,6 +201,10 @@ const firstLast = (name: string) => {
 const dayTitle = (value: string) => {
   const label = dayLabel(value);
   return label === "Today" || label === "Yesterday" ? `${label}, ${new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : label;
+};
+const lastVisitorTime = (messages: ChatMessage[]) => {
+  for (let i = messages.length - 1; i >= 0; i--) if (messages[i].role === "user") return new Date(messages[i].createdAt).getTime();
+  return 0;
 };
 
 export default function ChatbotConversationsPage() {
@@ -117,6 +235,12 @@ function Conversations() {
   const [loadedDetail, setLoadedDetail] = useState<{ key: string; chat: ChatDetail | null } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [showInfo, setShowInfo] = useState(false);
+  /* Translate (26 Nov 2026): the whole chat in another language, to read — by OpenAI, for this visit of the chat only:
+     choosing another chat or going back shows it in its own language again */
+  const [showTranslate, setShowTranslate] = useState(false);
+  const [translation, setTranslation] = useState<{ chatId: string; language: string; texts: (string | null)[] } | null>(null);
+  const [translating, setTranslating] = useState("");
+  const [translateError, setTranslateError] = useState("");
   const [draft, setDraft] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
@@ -124,14 +248,50 @@ function Conversations() {
   const draftRef = useRef<HTMLTextAreaElement>(null);
   // Preview of a photo about to be sent
   const attachmentPreview = useMemo(() => (attachment && isImageFile(attachment) ? URL.createObjectURL(attachment) : null), [attachment]);
-  useEffect(() => () => {
-    if (attachmentPreview) URL.revokeObjectURL(attachmentPreview);
-  }, [attachmentPreview]);
+  useEffect(
+    () => () => {
+      if (attachmentPreview) URL.revokeObjectURL(attachmentPreview);
+    },
+    [attachmentPreview]
+  );
   const [busy, setBusy] = useState<null | "takeover" | "release" | "reply">(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const transcriptRef = useRef<HTMLDivElement>(null);
   const scrolledRef = useRef<{ id?: string; count: number }>({ count: 0 });
   const scrollDownRef = useRef(false);
+
+  // The chime: browsers only allow sound after a click, so it is switched on by the first click on the page
+  const soundOn = useSyncExternalStore(subscribeSound, readSound, () => true);
+  const soundOnRef = useRef(soundOn);
+  const audioRef = useRef<AudioContext | null>(null);
+  // The newest visitor message heard, per chat, so only a new one plays the chime
+  const heardRef = useRef<Map<string, number>>(new Map());
+  const listHeardRef = useRef(false);
+  useEffect(() => {
+    soundOnRef.current = soundOn;
+  }, [soundOn]);
+  useEffect(() => () => void audioRef.current?.close(), []);
+  const unlockSound = () => {
+    try {
+      if (!audioRef.current) {
+        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (!Ctx) return;
+        audioRef.current = new Ctx();
+      }
+      if (audioRef.current.state === "suspended") void audioRef.current.resume();
+    } catch {
+      // no sound in this browser: the page works silently
+    }
+  };
+  const chime = useCallback(() => {
+    if (soundOnRef.current && !document.hidden) playNotes(audioRef.current, [[880, 0], [1318.5, 0.14]]);
+  }, []);
+  const toggleSound = () => {
+    unlockSound();
+    const next = !soundOn;
+    saveSound(next);
+    if (next) setTimeout(() => playNotes(audioRef.current, [[880, 0], [1318.5, 0.14]]), 60);
+  };
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(search.trim()), 350);
@@ -142,6 +302,24 @@ function Conversations() {
   const listKey = JSON.stringify([range, debounced, page, reloadKey]);
   const [loadedListKey, setLoadedListKey] = useState<string | null>(null);
   const loading = loadedListKey !== listKey;
+
+  // A visitor wrote in a chat that isn't open: the chime (the open chat has its own check)
+  const hearList = useCallback(
+    (list: ChatSummary[]) => {
+      const heard = heardRef.current;
+      let fresh = false;
+      for (const c of list) {
+        if (c.lastMessage?.role !== "user") continue;
+        const at = new Date(c.lastMessage.createdAt).getTime();
+        const before = heard.get(c._id);
+        if (listHeardRef.current && c._id !== selectedId && (before === undefined || at > before)) fresh = true;
+        if (before === undefined || at > before) heard.set(c._id, at);
+      }
+      listHeardRef.current = true;
+      if (fresh) chime();
+    },
+    [chime, selectedId]
+  );
 
   // Conversation list (first page replaces, "Load more" appends)
   useEffect(() => {
@@ -154,12 +332,15 @@ function Conversations() {
         setTotal(res.total);
         setListAt(Date.now());
         setError(null);
+        hearList(res.chats);
       })
       .catch((e: Error) => !cancelled && setError(e.message || "Could not load conversations"))
       .finally(() => !cancelled && setLoadedListKey(listKey));
     return () => {
       cancelled = true;
     };
+    // hearList only plays the chime: a new one doesn't load the list again
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [range, debounced, page, listKey]);
 
   // The first page refreshes quietly, so new chats and new messages show up without clicking refresh
@@ -171,14 +352,27 @@ function Conversations() {
         setChats(res.chats);
         setTotal(res.total);
         setListAt(Date.now());
+        hearList(res.chats);
       })
       .catch(() => undefined);
-  }, [page, range, debounced]);
+  }, [page, range, debounced, hearList]);
 
   useEffect(() => {
     const timer = setInterval(() => !document.hidden && void refreshList(), LIST_POLL_MS);
     return () => clearInterval(timer);
   }, [refreshList]);
+
+  // The open chat: a new message from the visitor plays the chime
+  const hearChat = useCallback(
+    (chat: ChatDetail, quiet = false) => {
+      const at = lastVisitorTime(chat.messages);
+      const before = heardRef.current.get(chat._id);
+      if (!at) return;
+      if (!quiet && before !== undefined && at > before) chime();
+      if (before === undefined || at > before) heardRef.current.set(chat._id, at);
+    },
+    [chime]
+  );
 
   // Selected conversation
   const detailKey = selectedId ? `${selectedId}:${reloadKey}` : null;
@@ -187,12 +381,16 @@ function Conversations() {
     let cancelled = false;
     chatbotApi
       .get(selectedId, true)
-      .then((d) => !cancelled && setLoadedDetail({ key: detailKey, chat: d }))
+      .then((d) => {
+        if (cancelled) return;
+        hearChat(d, true);
+        setLoadedDetail({ key: detailKey, chat: d });
+      })
       .catch(() => !cancelled && setLoadedDetail({ key: detailKey, chat: null }));
     return () => {
       cancelled = true;
     };
-  }, [selectedId, detailKey]);
+  }, [selectedId, detailKey, hearChat]);
 
   // The open chat checks for the visitor's new messages every few seconds
   useEffect(() => {
@@ -201,11 +399,14 @@ function Conversations() {
       if (document.hidden) return;
       chatbotApi
         .get(selectedId, true)
-        .then((d) => setLoadedDetail((prev) => (prev?.key === detailKey ? { key: detailKey, chat: d } : prev)))
+        .then((d) => {
+          hearChat(d);
+          setLoadedDetail((prev) => (prev?.key === detailKey ? { key: detailKey, chat: d } : prev));
+        })
         .catch(() => undefined);
     }, DETAIL_POLL_MS);
     return () => clearInterval(timer);
-  }, [selectedId, detailKey]);
+  }, [selectedId, detailKey, hearChat]);
 
   // Keep showing the current chat while it refreshes; switch only once the new one arrives
   const detailLoading = !!detailKey && loadedDetail?.key !== detailKey;
@@ -232,6 +433,9 @@ function Conversations() {
   };
 
   const select = (id: string | null) => {
+    setTranslation(null);
+    setShowTranslate(false);
+    setTranslateError("");
     setDraft("");
     setAttachment(null);
     setEmojiOpen(false);
@@ -246,7 +450,7 @@ function Conversations() {
     setTimeout(() => setCopied(null), 1500);
   };
 
-  /* ── Live chat: take the chat over from Ensis Assist, write to the visitor, hand it back ── */
+  /* ── Live chat: take the chat over from Swati, write to the visitor, hand it back ── */
   const runAction = async (kind: "takeover" | "release" | "reply", action: () => Promise<ChatDetail>) => {
     if (!detailKey) return false;
     setBusy(kind);
@@ -265,10 +469,17 @@ function Conversations() {
     }
   };
 
-  const takeOver = () => detail && void runAction("takeover", () => chatbotApi.takeover(detail._id));
+  // Taken over: the message box is ready to type in straight away
+  const takeOver = async () => {
+    if (!detail || !(await runAction("takeover", () => chatbotApi.takeover(detail._id)))) return;
+    requestAnimationFrame(() => {
+      draftRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      draftRef.current?.focus();
+    });
+  };
   const handBack = () => detail && void runAction("release", () => chatbotApi.release(detail._id));
 
-  // Writing while Ensis Assist still has the chat takes it over first. A file goes with the text as its caption.
+  // Writing while Swati still has the chat takes it over first. A file goes with the text as its caption.
   const sendReply = async (e?: FormEvent) => {
     e?.preventDefault();
     const text = draft.trim();
@@ -282,7 +493,8 @@ function Conversations() {
       if (!wasLive) await chatbotApi.takeover(detail._id);
       return file ? chatbotApi.attach(detail._id, file, text) : chatbotApi.reply(detail._id, text);
     });
-    if (!sent) {
+    if (sent && soundOnRef.current) playNotes(audioRef.current, [[660, 0]], 0.12);
+    else if (!sent) {
       setDraft(text);
       setAttachment(file);
     }
@@ -334,6 +546,27 @@ function Conversations() {
     return out;
   }, [detail]);
 
+  // Each message's translation (by the message), while this chat is shown translated; a newer message stays as it is
+  const translated = useMemo(() => {
+    if (!detail || !translation || translation.chatId !== detail._id) return null;
+    return new Map(detail.messages.map((m, i) => [m, translation.texts[i] ?? null] as const));
+  }, [detail, translation]);
+  const translate = async (language: string) => {
+    const name = language.trim();
+    if (!detail || !name || translating) return;
+    setTranslating(name);
+    setTranslateError("");
+    try {
+      const r = await chatbotApi.translate(detail._id, name);
+      setTranslation({ chatId: detail._id, language: r.language, texts: r.texts });
+      setShowTranslate(false);
+    } catch (e) {
+      setTranslateError((e as Error).message || "The chat couldn't be translated right now.");
+    } finally {
+      setTranslating("");
+    }
+  };
+
   const isOnline = (chat: ChatSummary) => listAt > 0 && listAt - new Date(chat.updatedAt).getTime() < ONLINE_MS;
   const questionCount = detail?.messages.filter((m) => m.role === "user").length ?? 0;
   // "Online" while the visitor wrote in the last few minutes, else when they were last seen
@@ -346,19 +579,24 @@ function Conversations() {
   const recent = [...chats].sort((a, b) => Number(isOnline(b)) - Number(isOnline(a))).slice(0, RECENT_COUNT);
 
   return (
-    <div className={`${typography.pages} min-h-[calc(100vh-100px)] w-full bg-white text-[#18233b]`}>
-      <div className="flex min-h-full flex-col px-[18px] pb-[16px] pt-[14px]">
+    // Fills the space between the top bar and the footer exactly: the page itself never scrolls, only the chat list and
+    // the conversation do, so the message box is always in view
+    <div className={`${typography.pages} flex h-full min-h-0 w-full flex-col bg-white text-[#4a2a1a]`} onPointerDown={unlockSound}>
+      <div className="flex min-h-0 flex-1 flex-col px-[18px] pb-[12px] pt-[14px]">
         {/* PAGE HEADER */}
-        <div className="mb-[12px] flex flex-wrap items-end justify-between gap-[10px] border-b-[2px] border-[#293681] pb-[10px]">
+        <div className="mb-[12px] flex shrink-0 flex-wrap items-end justify-between gap-[10px] border-b-[2px] border-[#8f2433] pb-[10px]">
           <div className="flex items-center gap-[10px]">
-            <div className="grid h-[38px] w-[38px] place-items-center rounded-[10px] bg-gradient-to-br from-[#263016] to-[#1c2410] text-white shadow-[0_6px_14px_-4px_rgba(10,43,94,0.45)] ring-2 ring-[#D98E16]/40">
+            <div
+              className="grid h-[38px] w-[38px] place-items-center rounded-[10px] text-white shadow-[0_6px_14px_-4px_rgba(90,14,25,0.5)] ring-2 ring-[#e8b85a]/60"
+              style={{ background: MAROON }}
+            >
               <MessagesSquare className="h-[19px] w-[19px]" />
             </div>
             <div>
-              <h1 className="text-[19px] font-bold leading-[1.15] tracking-[-0.018em] text-[#263016]">Chat Conversations</h1>
-              <p className="mt-0.5 text-[9px] font-medium text-[#6c7587]">
-                Every Ensis Assist chat with the visitor&apos;s details · <span className="font-semibold text-[#b87712]">{rangeLabel(range)}</span> ·{" "}
-                {total} {total === 1 ? "chat" : "chats"}
+              <h1 className="text-[19px] font-bold leading-[1.15] tracking-[-0.018em] text-[#6b1420]">Chat Conversations</h1>
+              <p className="mt-0.5 text-[9px] font-medium text-[#8d7a66]">
+                Every Swati chat, live with the visitor · <span className="font-semibold text-[#a86b16]">{rangeLabel(range)}</span> · {total}{" "}
+                {total === 1 ? "chat" : "chats"}
               </p>
             </div>
           </div>
@@ -366,9 +604,21 @@ function Conversations() {
             <DateRangeFilter value={range} onChange={(r) => resetList(() => setRange(r))} />
             <button
               type="button"
+              onClick={toggleSound}
+              aria-pressed={soundOn}
+              aria-label={soundOn ? "Chime on: tap to mute" : "Chime off: tap to turn on"}
+              title={soundOn ? "A chime plays when a visitor writes (tap to mute)" : "Chime off (tap to turn on)"}
+              className={`grid h-[28px] w-[28px] place-items-center rounded-[6px] border transition ${
+                soundOn ? "border-[#d9a441]/70 bg-[#fff4df] text-[#a86b16]" : "border-[#ecd3a6] text-[#8d7a66] hover:text-[#6b1420]"
+              }`}
+            >
+              {soundOn ? <Bell className="h-[13px] w-[13px]" /> : <BellOff className="h-[13px] w-[13px]" />}
+            </button>
+            <button
+              type="button"
               onClick={() => resetList(() => setReloadKey((k) => k + 1))}
               aria-label="Refresh"
-              className="grid h-[28px] w-[28px] place-items-center rounded-[6px] border border-[#e5e6e2] text-[#4b5563] transition hover:border-[#D98E16] hover:text-[#b87712]"
+              className="grid h-[28px] w-[28px] place-items-center rounded-[6px] border border-[#ecd3a6] text-[#6b4a35] transition hover:border-[#8f2433] hover:text-[#8f2433]"
             >
               <RefreshCw className={`h-[13px] w-[13px] ${loading ? "animate-spin" : ""}`} />
             </button>
@@ -376,20 +626,22 @@ function Conversations() {
         </div>
 
         {error && (
-          <div className="mb-[10px] rounded-[7px] border border-red-200 bg-red-50 px-[12px] py-[8px] text-[10px] font-medium text-red-700">{error}</div>
+          <div className="mb-[10px] shrink-0 rounded-[7px] border border-red-200 bg-red-50 px-[12px] py-[8px] text-[10px] font-medium text-red-700">{error}</div>
         )}
 
         {/* TWO-PANE CHAT */}
-        <div
-          className="flex h-[calc(100vh-190px)] min-h-[520px] overflow-hidden rounded-[8px] border border-[#e3e8ef] bg-white"
-          style={{ boxShadow: "rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.15) 0px 0px 0px 1px" }}
-        >
+        <div className="flex min-h-[420px] flex-1 overflow-hidden rounded-[14px] border border-[#ecd3a6] bg-[#fdf7ec]" style={{ boxShadow: RING_SHADOW }}>
           {/* ── LEFT: chats ── */}
-          <aside className={`w-full shrink-0 flex-col border-r border-[#e6ebf2] bg-white md:flex md:w-[350px] ${selectedId ? "hidden" : "flex"}`}>
+          <aside className={`w-full shrink-0 flex-col border-r border-[#ecd3a6] bg-[#fffaf1] md:flex md:w-[350px] ${selectedId ? "hidden" : "flex"}`}>
             <div className="px-[16px] pb-[10px] pt-[16px]">
               <div className="mb-[12px] flex items-center justify-between">
-                <h2 className="text-[17px] font-bold tracking-[-0.01em] text-[#263016]">Chats</h2>
-                <span className="grid h-[26px] min-w-[26px] place-items-center rounded-full bg-[#263016] px-[8px] text-[10px] font-bold text-white shadow-[0_4px_10px_-3px_rgba(10,43,94,0.5)]">
+                <h2 className="flex items-center gap-[7px] text-[17px] font-bold tracking-[-0.01em] text-[#6b1420]">
+                  Chats <span className="text-[15px] font-normal text-[#c99a4a]">ॐ</span>
+                </h2>
+                <span
+                  className="grid h-[26px] min-w-[26px] place-items-center rounded-full px-[8px] text-[10px] font-bold text-white shadow-[0_4px_10px_-3px_rgba(90,14,25,0.5)]"
+                  style={{ background: MAROON }}
+                >
                   {total}
                 </span>
               </div>
@@ -400,9 +652,9 @@ function Conversations() {
                   value={search}
                   onChange={(e) => resetList(() => setSearch(e.target.value))}
                   placeholder="Search name, IP, phone or message"
-                  className="h-[40px] w-full rounded-[10px] border border-[#e6ebf2] bg-white pl-[14px] pr-[36px] text-[10.5px] font-medium text-[#1e293b] shadow-[0_1px_2px_rgba(10,30,74,0.04)] outline-none transition placeholder:text-[#94a3b8] focus:border-[#1c2410]/40 focus:ring-2 focus:ring-[#1c2410]/10"
+                  className="h-[40px] w-full rounded-[10px] border border-[#ecd3a6] bg-white pl-[14px] pr-[36px] text-[10.5px] font-medium text-[#4a2a1a] shadow-[0_1px_2px_rgba(90,14,25,0.05)] outline-none transition placeholder:text-[#b3a08a] focus:border-[#8f2433]/40 focus:ring-2 focus:ring-[#8f2433]/10"
                 />
-                <Search className="pointer-events-none absolute right-[13px] top-1/2 h-[14px] w-[14px] -translate-y-1/2 text-[#64748b]" />
+                <Search className="pointer-events-none absolute right-[13px] top-1/2 h-[14px] w-[14px] -translate-y-1/2 text-[#8d7a66]" />
               </div>
 
               <div className="mt-[12px] flex gap-[7px]">
@@ -422,15 +674,15 @@ function Conversations() {
                       aria-pressed={on}
                       className={`flex h-[27px] items-center gap-[5px] rounded-full border px-[11px] text-[9px] font-semibold transition ${
                         on
-                          ? "border-[#263016] bg-[#263016] text-white shadow-[0_4px_10px_-4px_rgba(10,43,94,0.6)]"
-                          : "border-[#e2e8f0] bg-white text-[#475569] hover:border-[#1c2410]/40"
+                          ? "border-[#76192a] bg-[#76192a] text-white shadow-[0_4px_10px_-4px_rgba(90,14,25,0.6)]"
+                          : "border-[#ecd3a6] bg-white text-[#6b4a35] hover:border-[#8f2433]/40"
                       }`}
                     >
                       {label}
                       {counts[key] > 0 && (
                         <span
                           className={`grid h-[14px] min-w-[14px] place-items-center rounded-full px-[3px] text-[7.5px] font-bold ${
-                            on ? "bg-white text-[#263016]" : key === "live" ? "bg-[#22c55e] text-white" : "bg-[#D98E16] text-white"
+                            on ? "bg-white text-[#76192a]" : key === "live" ? "bg-[#22c55e] text-white" : "bg-[#d9a441] text-white"
                           }`}
                         >
                           {counts[key]}
@@ -443,11 +695,11 @@ function Conversations() {
             </div>
 
             <div className="flex-1 overflow-y-auto px-[16px] pb-[14px]">
-              {/* Recent Chats: who is chatting with Ensis Assist right now */}
+              {/* Recent Chats: who is chatting with Swati right now */}
               {recent.length > 0 && filter === "all" && !debounced && (
-                <div className="mb-[14px] rounded-[12px] bg-gradient-to-br from-[#eef3fb] to-[#faf7f2] px-[10px] pb-[8px] pt-[10px]">
+                <div className="mb-[14px] rounded-[12px] border border-[#ecd3a6]/70 bg-gradient-to-br from-[#fbecd2] to-[#fffaf1] px-[10px] pb-[8px] pt-[10px]">
                   <div className="mb-[8px] flex items-center justify-between">
-                    <p className="text-[11px] font-bold text-[#263016]">Recent Chats</p>
+                    <p className="text-[11px] font-bold text-[#6b1420]">Recent Chats</p>
                     {recent.some(isOnline) && (
                       <span className="flex items-center gap-[5px] text-[8.5px] font-semibold text-[#15803d]">
                         <span className="h-[6px] w-[6px] animate-pulse rounded-full bg-[#22c55e]" />
@@ -465,22 +717,22 @@ function Conversations() {
                         className="flex w-[52px] shrink-0 flex-col items-center gap-[4px] rounded-[10px] py-[4px] transition hover:bg-white/70"
                       >
                         <Avatar chat={c} size={40} online={isOnline(c)} ring={c._id === selectedId} color={RECENT_COLORS[i % RECENT_COLORS.length]} />
-                        <span className={`w-full truncate text-center text-[8.5px] ${c._id === selectedId ? "font-bold text-[#263016]" : "font-medium text-[#475569]"}`}>{shortOf(c)}</span>
+                        <span className={`w-full truncate text-center text-[8.5px] ${c._id === selectedId ? "font-bold text-[#6b1420]" : "font-medium text-[#6b4a35]"}`}>{shortOf(c)}</span>
                       </button>
                     ))}
                   </div>
                 </div>
               )}
 
-              <p className="mb-[8px] text-[9px] font-bold uppercase tracking-[0.1em] text-[#64748b]">
+              <p className="mb-[8px] text-[9px] font-bold uppercase tracking-[0.1em] text-[#a86b16]">
                 {filter === "live" ? "Live chats" : filter === "leads" ? "Leads" : "All chats"}
               </p>
 
               {!loading && shown.length === 0 ? (
-                <div className="flex flex-col items-center justify-center gap-[8px] rounded-[12px] bg-white p-[24px] text-center">
-                  <Inbox className="h-[26px] w-[26px] text-[#cbd5e1]" />
-                  <p className="text-[10px] font-semibold text-[#6c7587]">{filter === "live" ? "No live chats right now" : "No conversations found"}</p>
-                  <p className="text-[8.5px] text-[#9aa0aa]">{filter === "live" ? "Open a chat and take it over to talk to the visitor." : "Try another date range or search."}</p>
+                <div className="flex flex-col items-center justify-center gap-[8px] rounded-[12px] bg-white p-[24px] text-center ring-1 ring-[#ecd3a6]/60">
+                  <Inbox className="h-[26px] w-[26px] text-[#d9c3a0]" />
+                  <p className="text-[10px] font-semibold text-[#8d7a66]">{filter === "live" ? "No live chats right now" : "No conversations found"}</p>
+                  <p className="text-[8.5px] text-[#a8957f]">{filter === "live" ? "Open a chat and take it over to talk to the visitor." : "Try another date range or search."}</p>
                 </div>
               ) : (
                 <div className="flex flex-col gap-[7px]">
@@ -491,7 +743,7 @@ function Conversations() {
               )}
 
               {loading && (
-                <div className="flex items-center justify-center gap-2 py-[14px] text-[9px] text-[#6c7587]">
+                <div className="flex items-center justify-center gap-2 py-[14px] text-[9px] text-[#8d7a66]">
                   <Loader2 className="h-[14px] w-[14px] animate-spin" /> Loading...
                 </div>
               )}
@@ -499,7 +751,7 @@ function Conversations() {
                 <button
                   type="button"
                   onClick={() => setPage((p) => p + 1)}
-                  className="mt-[10px] w-full rounded-[10px] bg-white py-[10px] text-[9.5px] font-bold text-[#b87712] shadow-[0_1px_3px_rgba(10,30,74,0.08)] hover:bg-[#faf7f2]"
+                  className="mt-[10px] w-full rounded-[10px] bg-white py-[10px] text-[9.5px] font-bold text-[#8f2433] shadow-[0_1px_3px_rgba(90,14,25,0.1)] hover:bg-[#fbecd2]"
                 >
                   Load more ({total - chats.length} more)
                 </button>
@@ -507,108 +759,149 @@ function Conversations() {
             </div>
           </aside>
 
-          {/* ── RIGHT: the conversation ── */}
-          <section className={`min-w-0 flex-1 flex-col bg-white ${selectedId ? "flex" : "hidden md:flex"}`}>
+          {/* ── RIGHT: the conversation, dressed like Swati's chat window ── */}
+          <section className={`min-w-0 flex-1 flex-col bg-[#fdf7ec] ${selectedId ? "flex" : "hidden md:flex"}`}>
             {!selectedId ? (
-              <div className="flex h-full flex-col items-center justify-center gap-[10px] p-[24px] text-center" style={DOODLE}>
-                <div className="grid h-[80px] w-[80px] place-items-center rounded-full bg-white shadow-[0_8px_20px_-8px_rgba(10,43,94,0.35)] ring-2 ring-[#D98E16]/50">
-                  <Image src="/ensis-logo.webp" alt="Ensis" width={46} height={46} className="h-[44px] w-[44px] object-contain" />
+              <div className="relative flex h-full flex-col items-center justify-center gap-[10px] overflow-hidden p-[24px] text-center">
+                <ChatArtwork />
+                <div className="relative grid h-[84px] w-[84px] place-items-center overflow-hidden rounded-full bg-[#fff3df] shadow-[0_10px_24px_-10px_rgba(90,14,25,0.5)] ring-[3px] ring-[#e8b85a]">
+                  <Image src={SWATI_AVATAR} alt="" width={84} height={84} className="h-full w-full object-cover" />
                 </div>
-                <p className="text-[14px] font-bold text-[#263016]">Select a conversation</p>
-                <p className="max-w-[320px] rounded-[10px] bg-white/90 px-[12px] py-[7px] text-[9.5px] text-[#64748b]">
-                  Choose a chat on the left to read it. You can take any chat over from Ensis Assist and talk to the visitor yourself.
+                <p className="relative text-[14px] font-bold text-[#6b1420]">Select a conversation</p>
+                <p className="relative max-w-[330px] rounded-[12px] border border-[#ecd3a6] bg-[#fffaf1]/95 px-[12px] py-[7px] text-[9.5px] text-[#6b4a35]">
+                  Choose a chat on the left to read it. You can take any chat over from Swati and talk to the visitor yourself.
                 </p>
               </div>
             ) : detailLoading && !detail ? (
-              <div className="flex h-full items-center justify-center gap-2 text-[10px] text-[#6c7587]">
+              <div className="flex h-full items-center justify-center gap-2 text-[10px] text-[#8d7a66]">
                 <Loader2 className="h-[16px] w-[16px] animate-spin" /> Loading conversation...
               </div>
             ) : !detail ? (
               <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-                <p className="text-[11px] font-semibold text-[#6c7587]">Conversation not found</p>
-                <button type="button" onClick={() => select(null)} className="text-[9px] font-bold text-[#b87712] hover:underline">
+                <p className="text-[11px] font-semibold text-[#8d7a66]">Conversation not found</p>
+                <button type="button" onClick={() => select(null)} className="text-[9px] font-bold text-[#8f2433] hover:underline">
                   Back to list
                 </button>
               </div>
             ) : (
               <>
-                {/* Header */}
-                <div className="flex items-center gap-[10px] border-b border-[#e3e9f2] bg-white px-[16px] py-[7px]">
-                  <button
-                    type="button"
-                    onClick={() => select(null)}
-                    aria-label="Back to list"
-                    className="grid h-[30px] w-[30px] place-items-center rounded-full text-[#475569] hover:bg-[#f1f5f9] md:hidden"
-                  >
-                    <ArrowLeft className="h-[15px] w-[15px]" />
-                  </button>
-                  <Avatar chat={detail} size={38} online={visitorOnline} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12.5px] font-bold leading-tight text-[#263016]">{titleOf(detail)}</p>
-                    <div className="mt-[2px] flex flex-wrap items-center gap-[6px] text-[9px]">
-                      {visitorOnline ? (
-                        <span className="font-semibold text-[#16a34a]">Online</span>
-                      ) : (
-                        <span className="text-[#64748b]">{lastVisitorAt ? `Last seen ${timeAgo(lastVisitorAt).toLowerCase()}` : "Hasn't written yet"}</span>
-                      )}
-                      {live ? (
-                        <Chip tone="green" icon={<Headset className="h-[10px] w-[10px]" />}>Live with team</Chip>
-                      ) : detail.closed ? (
-                        <Chip tone="grey" icon={<Lock className="h-[10px] w-[10px]" />}>Closed</Chip>
-                      ) : (
-                        <Chip tone="blue" icon={<Bot className="h-[10px] w-[10px]" />}>Ensis Assist</Chip>
-                      )}
-                      {nameOf(detail) && detail.visitor?.ip && <Chip tone="grey" icon={<Globe className="h-[10px] w-[10px]" />}>{detail.visitor.ip}</Chip>}
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-[2px]">
-                    {detail.lead?.phone && (
-                      <>
-                        <HeaderIcon href={`tel:${detail.lead.phone}`} label="Call">
-                          <Phone className="h-[16px] w-[16px]" />
-                        </HeaderIcon>
-                        <HeaderIcon href={whatsappLink(detail.lead.phone)} label="WhatsApp" external tone="green">
-                          <MessageCircle className="h-[16px] w-[16px]" />
-                        </HeaderIcon>
-                      </>
-                    )}
-                    {detail.lead?.email && (
-                      <HeaderIcon href={`mailto:${detail.lead.email}`} label="Email">
-                        <Mail className="h-[16px] w-[16px]" />
-                      </HeaderIcon>
-                    )}
+                {/* Header: deep maroon with the gold wave, as on the website */}
+                <div className="relative shrink-0 px-[16px] pb-[16px] pt-[9px] text-white" style={{ background: MAROON }}>
+                  <div className="relative flex items-center gap-[10px]">
                     <button
                       type="button"
-                      onClick={() => setShowInfo((v) => !v)}
-                      aria-label="Visitor details"
-                      aria-pressed={showInfo}
-                      title="Visitor details"
-                      className={`grid h-[30px] w-[30px] place-items-center rounded-full transition ${showInfo ? "bg-[#eef3fb] text-[#1c2410]" : "text-[#475569] hover:bg-[#f1f5f9]"}`}
+                      onClick={() => select(null)}
+                      aria-label="Back to list"
+                      className="grid h-[30px] w-[30px] place-items-center rounded-full bg-white/15 text-white hover:bg-white/25 md:hidden"
                     >
-                      <Info className="h-[16px] w-[16px]" />
+                      <ArrowLeft className="h-[15px] w-[15px]" />
                     </button>
+                    <span className="rounded-full ring-[2.5px] ring-[#e8b85a]">
+                      <Avatar chat={detail} size={38} online={visitorOnline} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[12.5px] font-bold leading-tight text-white">{titleOf(detail)}</p>
+                      <div className="mt-[2px] flex flex-wrap items-center gap-[6px] text-[9px]">
+                        {visitorOnline ? (
+                          <span className="font-semibold text-[#86efac]">Online</span>
+                        ) : (
+                          <span className="text-white/75">{lastVisitorAt ? `Last seen ${timeAgo(lastVisitorAt).toLowerCase()}` : "Hasn't written yet"}</span>
+                        )}
+                        {/* Swati's case notes: the team sees the case without reading the whole chat */}
+                        {detail.memory && (detail.memory.summary || detail.memory.need) && <CaseNotes memory={detail.memory} />}
+                        {live ? (
+                          <Chip tone="green" icon={<Headset className="h-[10px] w-[10px]" />}>
+                            Live with team
+                          </Chip>
+                        ) : detail.closed ? (
+                          <Chip tone="grey" icon={<Lock className="h-[10px] w-[10px]" />}>
+                            Closed
+                          </Chip>
+                        ) : (
+                          <Chip tone="gold" icon={<Bot className="h-[10px] w-[10px]" />}>
+                            Swati
+                          </Chip>
+                        )}
+                        {nameOf(detail) && detail.visitor?.ip && (
+                          <Chip tone="glass" icon={<Globe className="h-[10px] w-[10px]" />}>
+                            {detail.visitor.ip}
+                          </Chip>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-[4px]">
+                      {detail.lead?.phone && (
+                        <>
+                          <HeaderIcon href={`tel:${detail.lead.phone}`} label="Call">
+                            <Phone className="h-[15px] w-[15px]" />
+                          </HeaderIcon>
+                          <HeaderIcon href={whatsappLink(detail.lead.phone)} label="WhatsApp" external>
+                            <MessageCircle className="h-[15px] w-[15px]" />
+                          </HeaderIcon>
+                        </>
+                      )}
+                      {detail.lead?.email && (
+                        <HeaderIcon href={`mailto:${detail.lead.email}`} label="Email">
+                          <Mail className="h-[15px] w-[15px]" />
+                        </HeaderIcon>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setShowTranslate((v) => !v)}
+                        aria-label="Translate the chat"
+                        aria-pressed={showTranslate || Boolean(translated)}
+                        title="Translate the chat"
+                        className={`grid h-[30px] w-[30px] place-items-center rounded-full ring-1 ring-white/10 transition ${showTranslate || translated ? "bg-[#e8b85a] text-[#560d18]" : "bg-white/15 text-white hover:bg-white/25"}`}
+                      >
+                        <Languages className="h-[15px] w-[15px]" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowInfo((v) => !v)}
+                        aria-label="Visitor details"
+                        aria-pressed={showInfo}
+                        title="Visitor details"
+                        className={`grid h-[30px] w-[30px] place-items-center rounded-full ring-1 ring-white/10 transition ${showInfo ? "bg-[#e8b85a] text-[#560d18]" : "bg-white/15 text-white hover:bg-white/25"}`}
+                      >
+                        <Info className="h-[15px] w-[15px]" />
+                      </button>
+                    </div>
                   </div>
+                  <svg aria-hidden viewBox="0 0 360 20" preserveAspectRatio="none" className="absolute -bottom-px left-0 h-[14px] w-full">
+                    <path d="M0 20V12C80 24 190 -2 360 8V20Z" fill="#fdf7ec" />
+                    <path d="M0 12C80 24 190 -2 360 8" fill="none" stroke="#e1aa4b" strokeWidth="2.4" />
+                  </svg>
                 </div>
+
+                {/* Translate: the chat in another language, to read (the chat itself is never changed) */}
+                <TranslateBar
+                  open={showTranslate}
+                  shownIn={translated && translation ? translation.language : null}
+                  translating={translating}
+                  error={translateError}
+                  onTranslate={(language) => void translate(language)}
+                  onOriginal={() => setTranslation(null)}
+                />
 
                 {/* Visitor details (ⓘ) */}
                 {showInfo && (
-                  <div className="flex flex-wrap gap-[6px] border-b border-[#eef1f5] bg-[#f8fafc] px-[18px] py-[9px]">
+                  <div className="flex flex-wrap gap-[6px] border-b border-[#ecd3a6] bg-[#fffaf1] px-[18px] py-[9px]">
                     {detail.lead?.phone && (
-                      <DetailCell icon={<Phone className="h-[10px] w-[10px]" />} label="Mobile" tone="blue" onClick={() => copy("phone", detail.lead?.phone)}>
+                      <DetailCell icon={<Phone className="h-[10px] w-[10px]" />} label="Mobile" tone="maroon" onClick={() => copy("phone", detail.lead?.phone)}>
                         {detail.lead.phone}
-                        {copied === "phone" ? <Check className="h-[10px] w-[10px] text-[#16a34a]" /> : <Copy className="h-[9px] w-[9px] text-[#94a3b8]" />}
+                        {copied === "phone" ? <Check className="h-[10px] w-[10px] text-[#16a34a]" /> : <Copy className="h-[9px] w-[9px] text-[#b3a08a]" />}
                       </DetailCell>
                     )}
                     {detail.lead?.email && (
-                      <DetailCell icon={<Mail className="h-[10px] w-[10px]" />} label="Email" tone="blue" onClick={() => copy("email", detail.lead?.email)}>
+                      <DetailCell icon={<Mail className="h-[10px] w-[10px]" />} label="Email" tone="maroon" onClick={() => copy("email", detail.lead?.email)}>
                         <span className="max-w-[160px] truncate">{detail.lead.email}</span>
-                        {copied === "email" ? <Check className="h-[10px] w-[10px] text-[#16a34a]" /> : <Copy className="h-[9px] w-[9px] text-[#94a3b8]" />}
+                        {copied === "email" ? <Check className="h-[10px] w-[10px] text-[#16a34a]" /> : <Copy className="h-[9px] w-[9px] text-[#b3a08a]" />}
                       </DetailCell>
                     )}
                     <DetailCell icon={<CalendarClock className="h-[10px] w-[10px]" />} label="Started">
                       {formatDateTime(detail.createdAt)}
                     </DetailCell>
-                    <DetailCell icon={<MessageCircleQuestion className="h-[10px] w-[10px]" />} label="Asked" tone="orange">
+                    <DetailCell icon={<MessageCircleQuestion className="h-[10px] w-[10px]" />} label="Asked" tone="gold">
                       {questionCount} {questionCount === 1 ? "question" : "questions"}
                     </DetailCell>
                     {detail.visitor?.ip && (
@@ -619,7 +912,7 @@ function Conversations() {
                     {detail.pageUrl && (
                       <DetailCell icon={<FileText className="h-[10px] w-[10px]" />} label="Page" href={detail.pageUrl}>
                         <span className="max-w-[150px] truncate">{pagePath(detail.pageUrl)}</span>
-                        <ExternalLink className="h-[9px] w-[9px] text-[#94a3b8]" />
+                        <ExternalLink className="h-[9px] w-[9px] text-[#b3a08a]" />
                       </DetailCell>
                     )}
                     <DetailCell icon={<Send className="h-[10px] w-[10px]" />} label="WhatsApp" tone={detail.whatsappSentAt ? "green" : "grey"}>
@@ -640,8 +933,8 @@ function Conversations() {
                   </div>
                 )}
 
-                {/* Who is replying: Ensis Assist, or you (take over / hand back) */}
-                <div className="bg-[#eaf0f8] px-[16px] pt-[8px]">
+                {/* Who is replying: Swati, or you (take over / hand back) */}
+                <div className="bg-[#fdf7ec] px-[16px] pt-[8px]">
                   {detail.closed ? (
                     <Banner tone="grey" icon={<Lock className="h-[16px] w-[16px]" />} title="This chat was closed" text="The visitor's next message starts a new chat." />
                   ) : live ? (
@@ -649,7 +942,7 @@ function Conversations() {
                       tone="green"
                       icon={<Headset className="h-[16px] w-[16px]" />}
                       title="You're chatting live"
-                      text="Ensis Assist is paused. The visitor sees your messages in their chat window."
+                      text="Swati is paused. The visitor sees your messages in their chat window, with a chime."
                       action={
                         <button
                           type="button"
@@ -658,22 +951,23 @@ function Conversations() {
                           className="flex h-[25px] items-center gap-[5px] rounded-[7px] border border-[#15803d]/50 bg-white px-[11px] text-[9.5px] font-bold text-[#15803d] transition hover:bg-[#15803d] hover:text-white disabled:opacity-50"
                         >
                           {busy === "release" ? <Loader2 className="h-[11px] w-[11px] animate-spin" /> : <Bot className="h-[11px] w-[11px]" />}
-                          Hand back to Ensis Assist
+                          Hand back to Swati
                         </button>
                       }
                     />
                   ) : (
                     <Banner
-                      tone="blue"
+                      tone="gold"
                       icon={<Bot className="h-[16px] w-[16px]" />}
-                      title="Ensis Assist is replying"
-                      text="Take over to pause the bot and chat with this visitor yourself."
+                      title="Swati is replying"
+                      text="Take over to pause Swati and chat with this visitor yourself."
                       action={
                         <button
                           type="button"
                           onClick={takeOver}
                           disabled={!!busy}
-                          className="flex h-[25px] items-center gap-[5px] rounded-[7px] bg-[#D98E16] px-[11px] text-[9.5px] font-bold text-white shadow-[0_4px_10px_rgba(253,110,21,0.35)] transition hover:bg-[#b87712] disabled:opacity-50"
+                          className="flex h-[25px] items-center gap-[5px] rounded-[7px] px-[11px] text-[9.5px] font-bold text-white shadow-[0_4px_10px_rgba(107,20,32,0.35)] transition hover:brightness-110 disabled:opacity-50"
+                          style={{ background: MAROON }}
                         >
                           {busy === "takeover" ? <Loader2 className="h-[11px] w-[11px] animate-spin" /> : <Headset className="h-[11px] w-[11px]" />}
                           Take over chat
@@ -683,48 +977,57 @@ function Conversations() {
                   )}
                 </div>
 
-                {/* Transcript */}
-                <div ref={transcriptRef} className="flex-1 overflow-y-auto px-[18px] pb-[16px] pt-[4px]" style={DOODLE}>
-                  {detail.messages.length === 0 ? (
-                    <div className="flex h-full items-center justify-center">
-                      <p className="rounded-full bg-white px-[14px] py-[7px] text-[9.5px] font-medium text-[#64748b] shadow-sm ring-1 ring-black/5">
-                        Visitor filled their details but hasn&apos;t asked anything yet.
-                      </p>
-                    </div>
-                  ) : (
-                    days.map((d) => (
-                      <div key={d.day}>
-                        <div className="flex items-center gap-[12px] py-[12px]">
-                          <span className="h-px flex-1 bg-[#cdd8e8]" />
-                          <span className="rounded-full bg-[#263016] px-[13px] py-[4px] text-[9.5px] font-bold text-white shadow-[0_4px_10px_-4px_rgba(10,43,94,0.6)]">
-                            {dayTitle(d.first)}
-                          </span>
-                          <span className="h-px flex-1 bg-[#cdd8e8]" />
-                        </div>
-                        <div className="flex flex-col gap-[14px]">
-                          {d.blocks.map((b, i) => (b.kind === "event" ? <EventNote key={i} message={b.message} /> : <MessageBlock key={i} block={b} chat={detail} />))}
-                        </div>
+                {/* Transcript, over the ghat artwork (the artwork stays put while the messages scroll) */}
+                <div className="relative min-h-0 flex-1">
+                  <ChatArtwork />
+                  <div ref={transcriptRef} className="absolute inset-0 overflow-y-auto px-[18px] pb-[16px] pt-[4px]">
+                    <p className="pt-[8px] text-center text-[10.5px] font-semibold tracking-[0.06em] text-[#8a4b16]/75" lang="sa">
+                      ॐ शान्तिः शान्तिः शान्तिः
+                    </p>
+                    {detail.messages.length === 0 ? (
+                      <div className="flex h-[70%] items-center justify-center">
+                        <p className="rounded-full border border-[#ecd3a6] bg-[#fffaf1] px-[14px] py-[7px] text-[9.5px] font-medium text-[#8d7a66] shadow-sm">
+                          The visitor gave their name but hasn&apos;t asked anything yet.
+                        </p>
                       </div>
-                    ))
-                  )}
+                    ) : (
+                      days.map((d) => (
+                        <div key={d.day} className="relative">
+                          <div className="flex items-center gap-[12px] py-[12px]">
+                            <span className="h-px flex-1 bg-[#e1c48f]/70" />
+                            <span
+                              className="rounded-full px-[13px] py-[4px] text-[9.5px] font-bold text-white shadow-[0_4px_10px_-4px_rgba(90,14,25,0.6)] ring-1 ring-[#e8b85a]/60"
+                              style={{ background: MAROON }}
+                            >
+                              {dayTitle(d.first)}
+                            </span>
+                            <span className="h-px flex-1 bg-[#e1c48f]/70" />
+                          </div>
+                          <div className="flex flex-col gap-[14px]">
+                            {d.blocks.map((b, i) => (b.kind === "event" ? <EventNote key={i} message={b.message} /> : <MessageBlock key={i} block={b} chat={detail} translated={translated} />))}
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
                 </div>
 
-                {/* Composer: writing while Ensis Assist has the chat takes it over */}
+                {/* Composer: writing while Swati has the chat takes it over */}
                 {actionError && <div className="border-t border-red-200 bg-red-50 px-[18px] py-[6px] text-[9px] font-medium text-red-700">{actionError}</div>}
-                <form onSubmit={sendReply} className="relative border-t border-[#dfe6f0] bg-[#f6f8fc] px-[18px] py-[12px]">
+                <form onSubmit={sendReply} className="relative border-t border-[#ecd3a6] bg-[#fffaf1] px-[18px] py-[12px]">
                   {/* Emoji picker */}
                   {emojiOpen && (
                     <>
                       <button type="button" aria-label="Close emojis" className="fixed inset-0 z-20 cursor-default" onClick={() => setEmojiOpen(false)} />
-                      <div className="absolute bottom-[calc(100%-4px)] left-[18px] z-30 w-[300px] rounded-[12px] bg-white p-[8px] shadow-[0_12px_30px_-10px_rgba(10,30,74,0.35),0_0_0_1px_rgba(27,31,35,0.08)]">
-                        <p className="mb-[6px] px-[4px] text-[8.5px] font-bold uppercase tracking-[0.08em] text-[#94a3b8]">Emojis</p>
+                      <div className="absolute bottom-[calc(100%-4px)] left-[18px] z-30 w-[300px] rounded-[12px] border border-[#ecd3a6] bg-[#fffaf1] p-[8px] shadow-[0_12px_30px_-10px_rgba(90,14,25,0.35)]">
+                        <p className="mb-[6px] px-[4px] text-[8.5px] font-bold uppercase tracking-[0.08em] text-[#a86b16]">Emojis</p>
                         <div className="grid max-h-[180px] grid-cols-8 gap-[2px] overflow-y-auto">
                           {EMOJIS.map((emoji) => (
                             <button
                               key={emoji}
                               type="button"
                               onClick={() => addEmoji(emoji)}
-                              className="grid h-[32px] w-full place-items-center rounded-[8px] text-[17px] transition hover:bg-[#f1f5f9]"
+                              className="grid h-[32px] w-full place-items-center rounded-[8px] text-[17px] transition hover:bg-[#fbecd2]"
                             >
                               {emoji}
                             </button>
@@ -736,7 +1039,7 @@ function Conversations() {
 
                   {/* The file about to be sent */}
                   {attachment && (
-                    <div className="mb-[8px] flex items-center gap-[10px] rounded-[10px] bg-[#f8fafc] p-[7px] ring-1 ring-[#e6ebf2]">
+                    <div className="mb-[8px] flex items-center gap-[10px] rounded-[10px] bg-white p-[7px] ring-1 ring-[#ecd3a6]">
                       {attachmentPreview ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={attachmentPreview} alt="" className="h-[42px] w-[42px] shrink-0 rounded-[8px] object-cover" />
@@ -744,28 +1047,28 @@ function Conversations() {
                         <FileBadge name={attachment.name} />
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[10px] font-semibold text-[#263016]">{attachment.name}</p>
-                        <p className="text-[8.5px] text-[#64748b]">{fileSize(attachment.size)} · add a caption below, or just send</p>
+                        <p className="truncate text-[10px] font-semibold text-[#6b1420]">{attachment.name}</p>
+                        <p className="text-[8.5px] text-[#8d7a66]">{fileSize(attachment.size)} · add a caption below, or just send</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => setAttachment(null)}
                         aria-label="Remove file"
-                        className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full text-[#64748b] transition hover:bg-[#e2e8f0]"
+                        className="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full text-[#8d7a66] transition hover:bg-[#fbecd2]"
                       >
                         <X className="h-[13px] w-[13px]" />
                       </button>
                     </div>
                   )}
 
-                  <div className={`flex items-end gap-[4px] rounded-[12px] bg-white py-[6px] pl-[6px] pr-[6px] ring-1 ring-[#e3e9f2] ${detail.closed ? "opacity-60" : ""}`}>
+                  <div className={`flex items-end gap-[4px] rounded-[14px] bg-white py-[6px] pl-[6px] pr-[6px] ring-1 ring-[#ecd3a6] focus-within:ring-[#d9a441] ${detail.closed ? "opacity-60" : ""}`}>
                     <button
                       type="button"
                       onClick={() => setEmojiOpen((v) => !v)}
                       disabled={detail.closed}
                       aria-label="Emoji"
                       title="Emoji"
-                      className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[9px] transition ${emojiOpen ? "bg-[#fff1e6] text-[#b87712]" : "text-[#64748b] hover:bg-[#f1f5f9] hover:text-[#263016]"}`}
+                      className={`grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[9px] transition ${emojiOpen ? "bg-[#fbecd2] text-[#8f2433]" : "text-[#8d7a66] hover:bg-[#fbecd2] hover:text-[#6b1420]"}`}
                     >
                       <Smile className="h-[17px] w-[17px]" />
                     </button>
@@ -775,7 +1078,7 @@ function Conversations() {
                       disabled={detail.closed}
                       aria-label="Attach a file"
                       title="Attach a photo, PDF or document"
-                      className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[9px] text-[#64748b] transition hover:bg-[#f1f5f9] hover:text-[#263016]"
+                      className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[9px] text-[#8d7a66] transition hover:bg-[#fbecd2] hover:text-[#6b1420]"
                     >
                       <Paperclip className="h-[16px] w-[16px]" />
                     </button>
@@ -799,14 +1102,15 @@ function Conversations() {
                       maxLength={2000}
                       placeholder={detail.closed ? "This chat is closed" : attachment ? "Add a caption..." : live ? "Type your message..." : "Type to take over and reply..."}
                       aria-label="Message to the visitor"
-                      className="max-h-[96px] min-h-[34px] flex-1 resize-none bg-transparent px-[4px] py-[8px] text-[11px] leading-[1.45] text-[#111b21] outline-none placeholder:text-[#94a3b8]"
+                      className="max-h-[96px] min-h-[34px] flex-1 resize-none bg-transparent px-[4px] py-[8px] text-[11px] leading-[1.45] text-[#4a2a1a] outline-none placeholder:text-[#b3a08a]"
                     />
                     <button
                       type="submit"
                       disabled={(!draft.trim() && !attachment) || !!busy || detail.closed}
                       aria-label="Send"
                       title={live ? "Send" : "Take over and send"}
-                      className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[10px] bg-[#D98E16] text-white shadow-[0_4px_10px_rgba(253,110,21,0.35)] transition hover:bg-[#b87712] disabled:bg-[#fdb98f] disabled:shadow-none"
+                      className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full text-white shadow-[0_6px_14px_-6px_rgba(107,20,32,0.7)] ring-2 ring-[#e8b85a]/70 transition hover:brightness-110 disabled:opacity-45 disabled:shadow-none"
+                      style={{ background: "linear-gradient(135deg,#8f2433,#6b1420)" }}
                     >
                       {busy === "reply" ? <Loader2 className="h-[15px] w-[15px] animate-spin" /> : <Send className="h-[15px] w-[15px] -translate-x-px translate-y-px" />}
                     </button>
@@ -823,16 +1127,28 @@ function Conversations() {
 
 type Block = { kind: "event"; message: ChatMessage } | { kind: "messages"; role: ChatMessage["role"]; by?: string; items: ChatMessage[] };
 
+/* ── The website chat's artwork: a faint mandala, temples top right, a big Om and the ghat along the bottom ── */
+function ChatArtwork() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden bg-[linear-gradient(#fdf7ec,#f7ead3)]">
+      <div className="absolute -left-16 -top-12 h-48 w-48 bg-contain bg-no-repeat opacity-30" style={{ backgroundImage: "url(/chatbot/mandala.svg)" }} />
+      <div className="absolute right-0 top-0 h-[84px] w-[40%] bg-contain bg-right-top bg-no-repeat opacity-70" style={{ backgroundImage: "url(/chatbot/temple-top.svg)" }} />
+      <span className="absolute left-1/2 top-[34%] -translate-x-1/2 -translate-y-1/2 select-none text-[190px] leading-none text-[#c99a4a] opacity-[0.07]">ॐ</span>
+      <div className="absolute inset-x-0 bottom-0 h-[55%] bg-bottom bg-no-repeat [background-size:100%_auto] opacity-90" style={{ backgroundImage: "url(/chatbot/bg.svg)" }} />
+    </div>
+  );
+}
+
 /* ── Round avatar: first and last initials of the name; a person icon when the visitor gave no name ── */
 // Recent Chats: each avatar in the row gets its own colour, so neighbours never look alike
 const RECENT_COLORS = [
-  "linear-gradient(135deg, #1d5bc0, #263016)",
-  "linear-gradient(135deg, #fd8a3d, #b87712)",
+  "linear-gradient(135deg, #8f2433, #560d18)",
+  "linear-gradient(135deg, #e0a948, #a86b16)",
   "linear-gradient(135deg, #14b8a6, #0f766e)",
-  "linear-gradient(135deg, #a855f7, #6d28d9)",
+  "linear-gradient(135deg, #c2410c, #7c2d12)",
   "linear-gradient(135deg, #f472b6, #be185d)",
   "linear-gradient(135deg, #22c55e, #15803d)",
-  "linear-gradient(135deg, #38bdf8, #0369a1)",
+  "linear-gradient(135deg, #a855f7, #6d28d9)",
   "linear-gradient(135deg, #fbbf24, #b45309)",
 ];
 
@@ -840,9 +1156,9 @@ function Avatar({ chat, size, online, ring, color }: { chat: Chat; size: number;
   const name = nameOf(chat);
   const dot = Math.round(size * 0.26);
   return (
-    <span className="relative shrink-0" style={{ width: size, height: size }}>
+    <span className="relative block shrink-0" style={{ width: size, height: size }}>
       <span
-        className={`grid h-full w-full place-items-center rounded-full font-bold text-white shadow-[0_2px_6px_-2px_rgba(10,30,74,0.35)] ${ring ? "ring-[3px] ring-[#D98E16] ring-offset-2" : ""}`}
+        className={`grid h-full w-full place-items-center rounded-full font-bold text-white shadow-[0_2px_6px_-2px_rgba(90,14,25,0.4)] ${ring ? "ring-[3px] ring-[#d9a441] ring-offset-2" : ""}`}
         style={{ background: color || avatarColor(chat.lead?.phone || chat.visitor?.ip || chat._id), fontSize: Math.round(size * 0.34) }}
       >
         {name ? firstLast(name) : <UserRound style={{ width: size * 0.5, height: size * 0.5 }} />}
@@ -859,30 +1175,30 @@ function ChatCard({ chat: c, active, online, onSelect }: { chat: ChatSummary; ac
     <button
       type="button"
       onClick={onSelect}
-      style={{ boxShadow: "rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.15) 0px 0px 0px 1px" }}
-      className={`flex w-full items-center gap-[9px] rounded-[10px] border-2 bg-white px-[10px] py-[8px] text-left transition ${
-        active ? "border-[#1c2410]" : "border-transparent hover:border-[#1c2410]/20"
+      style={{ boxShadow: RING_SHADOW }}
+      className={`flex w-full items-center gap-[9px] rounded-[12px] border-2 px-[10px] py-[8px] text-left transition ${
+        active ? "border-[#8f2433] bg-[#fff4df]" : "border-transparent bg-white hover:border-[#d9a441]/50"
       }`}
     >
       <Avatar chat={c} size={36} online={online} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center justify-between gap-2">
-          <span className="truncate text-[10.5px] font-bold text-[#263016]">{titleOf(c)}</span>
-          <span className={`shrink-0 text-[8px] ${online ? "font-semibold text-[#16a34a]" : "text-[#94a3b8]"}`}>{timeAgo(c.updatedAt)}</span>
+          <span className="truncate text-[10.5px] font-bold text-[#6b1420]">{titleOf(c)}</span>
+          <span className={`shrink-0 text-[8px] ${online ? "font-semibold text-[#16a34a]" : "text-[#a8957f]"}`}>{timeAgo(c.updatedAt)}</span>
         </span>
         <span className="mt-[2px] flex items-center justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-[4px] text-[9px] text-[#64748b]">
-            {last?.role === "agent" && !last.event && <CheckCheck className="h-[12px] w-[12px] shrink-0 text-[#b87712]" />}
-            {last?.role === "assistant" && <Bot className="h-[11px] w-[11px] shrink-0 text-[#1c2410]" />}
+          <span className="flex min-w-0 items-center gap-[4px] text-[9px] text-[#8d7a66]">
+            {last?.role === "agent" && !last.event && <CheckCheck className="h-[12px] w-[12px] shrink-0 text-[#a86b16]" />}
+            {last?.role === "assistant" && <Bot className="h-[11px] w-[11px] shrink-0 text-[#8f2433]" />}
             <span className={`truncate ${last?.event ? "italic" : ""}`}>
-              {last ? last.content || (last.files?.length ? `📎 ${last.files[0].label}` : "") : "Filled details, no question yet"}
+              {last ? last.content || (last.files?.length ? `📎 ${last.files[0].label}` : "") : "Gave their name, no question yet"}
             </span>
           </span>
           {isLive(c) ? (
             <span className="shrink-0 rounded-full bg-[#22c55e] px-[7px] py-[2px] text-[7.5px] font-bold uppercase tracking-wide text-white">Live</span>
           ) : (
             c.questionCount > 0 && (
-              <span className="grid h-[16px] min-w-[16px] shrink-0 place-items-center rounded-full bg-[#D98E16] px-[4px] text-[7.5px] font-bold text-white">{c.questionCount}</span>
+              <span className="grid h-[16px] min-w-[16px] shrink-0 place-items-center rounded-full bg-[#d9a441] px-[4px] text-[7.5px] font-bold text-white">{c.questionCount}</span>
             )
           )}
         </span>
@@ -892,21 +1208,21 @@ function ChatCard({ chat: c, active, online, onSelect }: { chat: ChatSummary; ac
 }
 
 /* ── Messages in a row from one person: their name and time above, the avatar beside ── */
-function MessageBlock({ block, chat }: { block: Extract<Block, { kind: "messages" }>; chat: ChatDetail }) {
+function MessageBlock({ block, chat, translated }: { block: Extract<Block, { kind: "messages" }>; chat: ChatDetail; translated?: Map<ChatMessage, string | null> | null }) {
   const visitor = block.role === "user";
   const team = block.role === "agent";
   const first = block.items[0];
-  const who = visitor ? titleOf(chat) : team ? `${block.by || "Team"} (Team)` : "Ensis Assist";
+  const who = visitor ? titleOf(chat) : team ? `${block.by || "Team"} (Ensis Team)` : "Swati";
 
   const avatar = visitor ? (
     <Avatar chat={chat} size={32} />
   ) : team ? (
-    <span className="grid h-[32px] w-[32px] shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#fd7a26] to-[#b87712] text-white shadow-sm">
+    <span className="grid h-[32px] w-[32px] shrink-0 place-items-center rounded-full bg-[linear-gradient(135deg,#e0a948,#a86b16)] text-white shadow-sm ring-2 ring-[#fff3df]">
       <Headset className="h-[15px] w-[15px]" />
     </span>
   ) : (
-    <span className="grid h-[32px] w-[32px] shrink-0 place-items-center overflow-hidden rounded-full bg-white p-[4px] shadow-sm ring-1 ring-[#D98E16]/40">
-      <Image src="/ensis-logo.webp" alt="Ensis Assist" width={24} height={24} className="h-auto w-full object-contain" />
+    <span className="grid h-[32px] w-[32px] shrink-0 place-items-center overflow-hidden rounded-full bg-[#fff3df] shadow-sm ring-2 ring-[#d9a441]/80">
+      <Image src={SWATI_AVATAR} alt="Swati" width={32} height={32} className="h-full w-full object-cover" />
     </span>
   );
 
@@ -915,29 +1231,29 @@ function MessageBlock({ block, chat }: { block: Extract<Block, { kind: "messages
       {avatar}
       <div className={`flex min-w-0 max-w-[70%] flex-col gap-[5px] ${visitor ? "items-start" : "items-end"}`}>
         <p className={`flex items-center gap-[6px] text-[9.5px] ${visitor ? "" : "flex-row-reverse"}`}>
-          <span className="font-bold text-[#263016]">{who}</span>
-          <span className="h-[3px] w-[3px] rounded-full bg-[#cbd5e1]" />
-          <span className="text-[#64748b]">{formatTime(first.createdAt)}</span>
-          {team && <CheckCheck className="h-[12px] w-[12px] text-[#b87712]" />}
+          <span className="font-bold text-[#6b1420]">{who}</span>
+          <span className="h-[3px] w-[3px] rounded-full bg-[#d9c3a0]" />
+          <span className="text-[#8d7a66]">{formatTime(first.createdAt)}</span>
+          {team && <CheckCheck className="h-[12px] w-[12px] text-[#a86b16]" />}
         </p>
         {block.items.map((m, i) => (
           <div
             key={`${m.createdAt}-${i}`}
             title={formatTime(m.createdAt)}
-            className={`break-words rounded-[14px] px-[14px] py-[10px] text-[11px] leading-[1.55] ${
+            className={`break-words rounded-[16px] px-[14px] py-[10px] text-[11px] leading-[1.6] ${
               visitor
-                ? `${m.flagged ? "border border-red-200 bg-red-50" : "border border-[#e6ebf2] bg-white"} text-[#1e293b] shadow-[0_2px_6px_-3px_rgba(10,30,74,0.15)] ${i === block.items.length - 1 ? "rounded-bl-[4px]" : ""}`
+                ? `${m.flagged ? "border border-red-200 bg-red-50" : "border border-[#ecd3a6] bg-[#fffaf1]/95"} font-medium text-[#4a2a1a] shadow-[0_8px_18px_-12px_rgba(110,40,20,0.45)] ${i === block.items.length - 1 ? "rounded-bl-[5px]" : ""}`
                 : team
-                  ? `bg-gradient-to-br from-[#fd7a26] to-[#b87712] text-white shadow-[0_6px_14px_-6px_rgba(232,90,5,0.55)] ${i === block.items.length - 1 ? "rounded-br-[4px]" : ""}`
-                  : `bg-gradient-to-br from-[#1c2410] to-[#263016] text-white shadow-[0_6px_14px_-6px_rgba(10,43,94,0.55)] ${i === block.items.length - 1 ? "rounded-br-[4px]" : ""}`
+                  ? `bg-[linear-gradient(135deg,#e0a948,#a86b16)] text-white shadow-[0_8px_18px_-10px_rgba(168,107,22,0.7)] ${i === block.items.length - 1 ? "rounded-br-[5px]" : ""}`
+                  : `bg-[linear-gradient(135deg,#8f2433,#6b1420)] text-white shadow-[0_8px_18px_-10px_rgba(107,20,32,0.7)] ${i === block.items.length - 1 ? "rounded-br-[5px]" : ""}`
             }`}
           >
             {m.flagged && <span className="mb-[3px] block text-[8px] font-bold uppercase tracking-wide text-red-600">Abusive · not shown to the visitor</span>}
             {m.files?.length ? <Attachments files={m.files} light={!visitor} /> : null}
             {!m.content ? null : visitor || team ? (
-              <p className={`whitespace-pre-wrap ${m.files?.length ? "mt-[6px]" : ""}`}>{m.content}</p>
+              <p className={`whitespace-pre-wrap ${m.files?.length ? "mt-[6px]" : ""}`}>{translated?.get(m) || m.content}</p>
             ) : (
-              <MessageText text={m.content} linkClass="font-semibold text-[#ffd3b0] underline underline-offset-2 break-words" />
+              <MessageText text={translated?.get(m) || m.content} linkClass="font-semibold text-[#f6d58a] underline underline-offset-2 break-words" />
             )}
           </div>
         ))}
@@ -963,12 +1279,12 @@ function Attachments({ files, light }: { files: ChatFile[]; light: boolean }) {
             target="_blank"
             rel="noopener noreferrer"
             download
-            className={`flex min-w-[200px] items-center gap-[9px] rounded-[10px] p-[7px] transition ${light ? "bg-white/15 hover:bg-white/25" : "bg-[#f8fafc] ring-1 ring-[#e6ebf2] hover:bg-[#f1f5f9]"}`}
+            className={`flex min-w-[200px] items-center gap-[9px] rounded-[10px] p-[7px] transition ${light ? "bg-white/15 hover:bg-white/25" : "bg-white ring-1 ring-[#ecd3a6] hover:bg-[#fbecd2]"}`}
           >
             <FileBadge name={file.label} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[10px] font-semibold">{file.label}</span>
-              {file.size ? <span className={`block text-[8.5px] ${light ? "text-white/75" : "text-[#64748b]"}`}>{fileSize(file.size)}</span> : null}
+              {file.size ? <span className={`block text-[8.5px] ${light ? "text-white/75" : "text-[#8d7a66]"}`}>{fileSize(file.size)}</span> : null}
             </span>
             <Download className="h-[14px] w-[14px] shrink-0 opacity-80" />
           </a>
@@ -990,7 +1306,7 @@ function FileBadge({ name }: { name: string }) {
           ? { bg: "bg-orange-50 text-orange-600", icon: <Presentation className="h-[17px] w-[17px]" /> }
           : ext === "zip"
             ? { bg: "bg-amber-50 text-amber-700", icon: <FileArchive className="h-[17px] w-[17px]" /> }
-            : { bg: "bg-blue-50 text-blue-700", icon: <FileText className="h-[17px] w-[17px]" /> };
+            : { bg: "bg-[#fbecd2] text-[#8f2433]", icon: <FileText className="h-[17px] w-[17px]" /> };
   return (
     <span className={`relative grid h-[42px] w-[42px] shrink-0 place-items-center rounded-[8px] ${look.bg}`}>
       {look.icon}
@@ -1003,49 +1319,56 @@ function FileBadge({ name }: { name: string }) {
 function EventNote({ message: m }: { message: ChatMessage }) {
   return (
     <div className="flex justify-center">
-      <span className="flex items-center gap-[6px] rounded-full bg-[#faf7f2] px-[12px] py-[5px] text-[9px] font-semibold text-[#b84a08] shadow-[0_1px_3px_rgba(10,30,74,0.08)] ring-1 ring-[#D98E16]/25">
+      <span className="flex items-center gap-[6px] rounded-full border border-[#d9a441]/50 bg-[#fbecd2] px-[12px] py-[5px] text-[9px] font-semibold text-[#7a3b12] shadow-[0_2px_6px_-3px_rgba(110,40,20,0.35)]">
         {m.event === "joined" ? <Headset className="h-[11px] w-[11px]" /> : <Bot className="h-[11px] w-[11px]" />}
-        {m.event === "joined" ? `${m.by || "Team"} took over the chat` : `${m.by || "Team"} handed the chat back to Ensis Assist`}
-        <span className="font-normal text-[#c2733a]">· {formatTime(m.createdAt)}</span>
+        {m.event === "joined" ? `${m.by || "Team"} took over the chat` : `${m.by || "Team"} handed the chat back to Swati`}
+        <span className="font-normal text-[#a8957f]">· {formatTime(m.createdAt)}</span>
       </span>
     </div>
   );
 }
 
 const TONES = {
-  grey: { chip: "bg-[#f1f5f9] text-[#64748b]", banner: "border-[#e2e8f0] bg-[#f8fafc]", icon: "text-[#64748b]" },
-  blue: { chip: "bg-[#eef3fb] text-[#1c2410]", banner: "border-[#c9d6ee] bg-[#f1f5fc]", icon: "text-[#1c2410]" },
+  grey: { chip: "bg-[#f3ede4] text-[#8d7a66]", banner: "border-[#e6dccd] bg-[#faf6ef]", icon: "text-[#8d7a66]" },
+  maroon: { chip: "bg-[#f8e4e1] text-[#8f2433]", banner: "border-[#ecc9c4] bg-[#fdf1ef]", icon: "text-[#8f2433]" },
+  gold: { chip: "bg-[#fbecd2] text-[#8a4b16]", banner: "border-[#ecd3a6] bg-[#fffaf1]", icon: "text-[#a86b16]" },
   green: { chip: "bg-[#e8f8ee] text-[#15803d]", banner: "border-[#bfe8cd] bg-[#f0fbf4]", icon: "text-[#15803d]" },
-  orange: { chip: "bg-[#fff1e6] text-[#b87712]", banner: "border-[#fcd3b5] bg-[#fff7f0]", icon: "text-[#b87712]" },
   red: { chip: "bg-red-50 text-red-600", banner: "border-red-200 bg-red-50", icon: "text-red-600" },
+  // on the maroon header
+  glass: { chip: "bg-white/15 text-white/90", banner: "", icon: "" },
 };
 type Tone = keyof typeof TONES;
 
 function Chip({ tone, icon, children }: { tone: Tone; icon: React.ReactNode; children: React.ReactNode }) {
-  return <span className={`inline-flex items-center gap-[4px] rounded-full px-[7px] py-[1px] text-[8.5px] font-semibold ${TONES[tone].chip}`}>{icon}{children}</span>;
+  return (
+    <span className={`inline-flex items-center gap-[4px] rounded-full px-[7px] py-[1px] text-[8.5px] font-semibold ${TONES[tone].chip}`}>
+      {icon}
+      {children}
+    </span>
+  );
 }
 
 function Banner({ tone, icon, title, text, action }: { tone: Tone; icon: React.ReactNode; title: string; text: string; action?: React.ReactNode }) {
   return (
-    <div className={`flex flex-wrap items-center gap-[10px] rounded-[8px] border px-[12px] py-[6px] ${TONES[tone].banner}`}>
+    <div className={`flex flex-wrap items-center gap-[10px] rounded-[10px] border px-[12px] py-[6px] ${TONES[tone].banner}`}>
       <span className={`grid h-[24px] w-[24px] shrink-0 place-items-center rounded-full bg-white shadow-sm ${TONES[tone].icon} [&>svg]:h-[13px] [&>svg]:w-[13px]`}>{icon}</span>
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-bold leading-tight text-[#263016]">{title}</p>
-        <p className="text-[8.5px] leading-snug text-[#475569]">{text}</p>
+        <p className="text-[10px] font-bold leading-tight text-[#6b1420]">{title}</p>
+        <p className="text-[8.5px] leading-snug text-[#6b4a35]">{text}</p>
       </div>
       {action}
     </div>
   );
 }
 
-function HeaderIcon({ href, label, external, tone, children }: { href: string; label: string; external?: boolean; tone?: "green"; children: React.ReactNode }) {
+function HeaderIcon({ href, label, external, children }: { href: string; label: string; external?: boolean; children: React.ReactNode }) {
   return (
     <a
       href={href}
       title={label}
       aria-label={label}
       {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      className={`grid h-[30px] w-[30px] place-items-center rounded-full transition hover:bg-[#f1f5f9] ${tone === "green" ? "text-[#16a34a]" : "text-[#475569]"}`}
+      className="grid h-[30px] w-[30px] place-items-center rounded-full bg-white/15 text-white ring-1 ring-white/10 transition hover:bg-white/25"
     >
       {children}
     </a>
@@ -1072,22 +1395,22 @@ function DetailCell({
     <>
       <span className={`grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full ${TONES[tone].chip}`}>{icon}</span>
       <span className="min-w-0">
-        <span className="block text-[7px] font-semibold uppercase tracking-[0.06em] text-[#94a3b8]">{label}</span>
-        <span className="flex items-center gap-[4px] text-[9.5px] font-semibold text-[#1e293b]">{children}</span>
+        <span className="block text-[7px] font-semibold uppercase tracking-[0.06em] text-[#a8957f]">{label}</span>
+        <span className="flex items-center gap-[4px] text-[9.5px] font-semibold text-[#4a2a1a]">{children}</span>
       </span>
     </>
   );
-  const cls = "flex items-center gap-[7px] rounded-[10px] bg-white py-[4px] pl-[5px] pr-[10px] text-left ring-1 ring-[#e6ebf2] transition";
+  const cls = "flex items-center gap-[7px] rounded-[10px] bg-white py-[4px] pl-[5px] pr-[10px] text-left ring-1 ring-[#ecd3a6] transition";
   if (href) {
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={`${cls} hover:ring-[#1c2410]/30`}>
+      <a href={href} target="_blank" rel="noopener noreferrer" className={`${cls} hover:ring-[#d9a441]`}>
         {body}
       </a>
     );
   }
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className={`${cls} hover:ring-[#1c2410]/30`}>
+      <button type="button" onClick={onClick} className={`${cls} hover:ring-[#d9a441]`}>
         {body}
       </button>
     );

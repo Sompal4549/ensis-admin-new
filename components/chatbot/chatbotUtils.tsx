@@ -47,13 +47,27 @@ export function initials(name?: string): string {
   return ((parts[0]?.[0] || "?") + (parts[1]?.[0] || "")).toUpperCase();
 }
 
-const AVATAR_COLORS = ["#166b40", "#0f766e", "#1d4ed8", "#7c3aed", "#b45309", "#be185d", "#0369a1", "#4d7c0f"];
+const AVATAR_COLORS = ["#123a8a", "#0f766e", "#1d4ed8", "#7c3aed", "#b45309", "#be185d", "#0369a1", "#4d7c0f"];
 export function avatarColor(seed?: string): string {
   let h = 0;
   for (const ch of seed || "") h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return AVATAR_COLORS[h % AVATAR_COLORS.length];
 }
 
+/** Ensis topic of a visitor's question (Inbox & Leads, Reports) */
+export function questionTopic(question?: string): string {
+  const q = (question || "").toLowerCase();
+  if (!q) return "";
+  if (/urgent|emergency|turant|abhi madad|immediate|jaldi/.test(q)) return "Immediate Help";
+  if (/quote|quotation|price|cost|kitna|rate|daam|kimat/.test(q)) return "Quotation & Pricing";
+  if (/install|installation|warranty|service|repair|support/.test(q)) return "Installation & Support";
+  if (/clinic|setup|set up|hospital|wellness|resort|turnkey/.test(q)) return "Clinic Setup";
+  if (/furniture|spa|chair|bed|massage|table|stool/.test(q)) return "Spa Furniture";
+  if (/panchakarma|droni|shirodhara|steam|nasya|basti|kati|equipment/.test(q)) return "Panchakarma Equipment";
+  return "General Enquiry";
+}
+
+/** "https://ensis.in/services/products?x=1" → "/services/products" */
 export function pagePath(url?: string): string {
   if (!url) return "—";
   try {
@@ -77,8 +91,26 @@ export function toCsvDate(value?: string): string {
   return `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-export function downloadCsv(filename: string, rows: (string | number)[][]) {
-  const csv = rows.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+/* A number Excel would turn into 9.127E+09 or cut the leading zero of (a mobile number, 10+ digits): kept as text with
+   ="…", which Excel and WPS show as it is (7 Dec 2026, the team: phone numbers came out as 9.127E+09) */
+const LONG_NUMBER = /^\+?[\d\s-]{8,}$/;
+const csvCell = (value: string | number | null | undefined) => {
+  const text = String(value ?? "");
+  const cell = LONG_NUMBER.test(text) && text.replace(/\D/g, "").length >= 8 ? `="${text}"` : text;
+  return `"${cell.replace(/"/g, '""')}"`;
+};
+const csvNow = () => toCsvDate(new Date().toISOString());
+
+/**
+ * A CSV of `rows` (the first is the column names), opened straight in Excel. With `title`, a heading comes above the
+ * table — "Ensis — Contact Us Messages", then when it was exported, the dates chosen (`period`) and how many
+ * rows — so whoever opens the file knows what it is (the team, 7 Dec 2026).
+ */
+export function downloadCsv(filename: string, rows: (string | number)[][], opts: { title?: string; period?: string } = {}) {
+  const heading = opts.title
+    ? [[opts.title], [[`Exported on ${csvNow()}`, opts.period ? `Dates: ${opts.period}` : "", `${Math.max(0, rows.length - 1)} records`].filter(Boolean).join(" · ")], []]
+    : [];
+  const csv = [...heading, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
   const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
