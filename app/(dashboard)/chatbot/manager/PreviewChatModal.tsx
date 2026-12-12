@@ -50,7 +50,7 @@ export default function PreviewChatModal({ open, buttons, hindi, onClose }: Prop
 
   const welcome = (): Message => ({
     from: "bot",
-    text: lang === "hi" ? "नमस्ते 🙏\nमैं स्वाति हूँ। बताइए, मैं आपकी क्या मदद कर सकती हूँ?" : "Namaste 🙏\nI’m Swati, Ensis’s assistant. How can I help you today?",
+    text: lang === "hi" ? "नमस्ते 🙏\nमैं शिल्पा शर्मा हूँ। बताइए, मैं आपकी क्या मदद कर सकती हूँ?" : "Namaste 🙏\nI’m Shilpa Sharma, Ensis’s assistant. How can I help you today?",
     pills: menuPills(),
   });
   const shown = messages ?? [welcome()];
@@ -132,10 +132,10 @@ export default function PreviewChatModal({ open, buttons, hindi, onClose }: Prop
         {/* Header */}
         <div className="flex h-[60px] shrink-0 items-center gap-[12px] bg-gradient-to-r from-[#0A2050] via-[#0F2F6B] to-[#134698] border-b-[3px] border-[#fd6e15] px-[16px] text-white">
           <span className="grid h-[40px] w-[40px] shrink-0 place-items-center rounded-full bg-white p-[5px] ring-2 ring-[#fd6e15]/70">
-            <Image src={LOGO} alt="Swati" width={64} height={64} className="h-[30px] w-[30px] object-contain" />
+            <Image src={LOGO} alt="Shilpa Sharma" width={64} height={64} className="h-[30px] w-[30px] object-contain" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[13.2px] font-semibold leading-tight">Swati</p>
+            <p className="text-[13.2px] font-semibold leading-tight">Shilpa Sharma</p>
             <p className="text-[11.2px] text-white/80">Draft preview — not live</p>
           </div>
           <div className="flex items-center rounded-full bg-white/15 p-[2px] text-[11.2px] font-bold">

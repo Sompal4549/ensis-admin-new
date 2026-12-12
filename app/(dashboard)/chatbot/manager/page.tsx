@@ -81,7 +81,7 @@ type MenuButton = {
   target: string;
 };
 
-/** Where Open Form / Talk to Team buttons send the visitor: on the website Swati asks for a mobile number so the team can call back */
+/** Where Open Form / Talk to Team buttons send the visitor: on the website Shilpa Sharma asks for a mobile number so the team can call back */
 const FORM_TARGETS = ["Quotation Request", "Callback Request", "Pre-Booking Enquiry"];
 const TEAM_TARGETS = ["Sales Team", "Product Team", "Projects Team", "Team Lead", "Admin"];
 
@@ -441,7 +441,7 @@ function ManagerEditor({ initial, onReload }: { initial: ManagerData; onReload: 
     previewListRef.current?.scrollTo({ top: previewListRef.current.scrollHeight, behavior: "smooth" });
   }, [preview]);
 
-  const welcomeText = lang === "hi" ? "नमस्ते 🙏\nमैं स्वाति हूँ। बताइए, मैं आपकी क्या मदद कर सकती हूँ?" : "Namaste 🙏\nI’m Swati, Ensis’s assistant. How can I help you today?";
+  const welcomeText = lang === "hi" ? "नमस्ते 🙏\nमैं शिल्पा शर्मा हूँ। बताइए, मैं आपकी क्या मदद कर सकती हूँ?" : "Namaste 🙏\nI’m Shilpa Sharma, Ensis’s assistant. How can I help you today?";
   const menuPills = () => activeButtons.map((b) => ({ label: label(b), run: () => pressPreview(b) }));
   const backToMenu = () => ({
     label: lang === "hi" ? "↩ मुख्य मेनू" : "↩ Main menu",
@@ -514,7 +514,7 @@ function ManagerEditor({ initial, onReload }: { initial: ManagerData; onReload: 
             <div className="min-w-0">
               <h1 className="text-[19px] font-bold leading-[1.15] tracking-[-0.018em] text-[#0A2B5E]">Chatbot Manager</h1>
               <p className="mt-0.5 min-w-0 truncate text-[12.2px] font-medium text-[#6c7587]">
-                {tab === "AI Knowledge & Answers" ? "Control Swati’s knowledge and responses" : "Control buttons, answers and the visitor journey"}
+                {tab === "AI Knowledge & Answers" ? "Control Shilpa Sharma’s knowledge and responses" : "Control buttons, answers and the visitor journey"}
               </p>
             </div>
             <span
@@ -887,10 +887,10 @@ function ManagerEditor({ initial, onReload }: { initial: ManagerData; onReload: 
                 {/* Chat header (as on the website: navy with a gold line) */}
                 <div className="flex h-[66px] shrink-0 items-center gap-[12px] bg-gradient-to-r from-[#0A2050] via-[#0F2F6B] to-[#134698] border-b-[3px] border-[#fd6e15] px-[16px] text-white">
                   <span className="grid h-[46px] w-[46px] shrink-0 place-items-center rounded-full bg-white p-[6px] ring-2 ring-[#fd6e15]/70">
-                    <Image src={LOGO} alt="Swati" width={64} height={64} className="h-[32px] w-[36px] object-contain" />
+                    <Image src={LOGO} alt="Shilpa Sharma" width={64} height={64} className="h-[32px] w-[36px] object-contain" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[15.2px] font-semibold leading-tight">Swati</p>
+                    <p className="text-[15.2px] font-semibold leading-tight">Shilpa Sharma</p>
                     <p className="mt-[2px] text-[12.2px] text-white/90">Ensis Assistant</p>
                   </div>
                   <Minus className="h-[22px] w-[22px]" />
@@ -909,7 +909,7 @@ function ManagerEditor({ initial, onReload }: { initial: ManagerData; onReload: 
                       <div className="rounded-[16px] rounded-tl-[6px] bg-white text-[#1f2d44] shadow-[0_1px_3px_rgba(10,30,74,0.10)] px-[13px] py-[8px] text-[12.2px] leading-snug">
                         {lang === "hi" ? "नमस्ते 🙏" : "Namaste 🙏"}
                         <br />
-                        {lang === "hi" ? "मैं स्वाति हूँ। बताइए, मैं आपकी क्या मदद कर सकती हूँ?" : "I’m Swati, Ensis’s assistant. How can I help you today?"}
+                        {lang === "hi" ? "मैं शिल्पा शर्मा हूँ। बताइए, मैं आपकी क्या मदद कर सकती हूँ?" : "I’m Shilpa Sharma, Ensis’s assistant. How can I help you today?"}
                       </div>
                       <p className="mt-[4px] text-[11.2px] text-[#64748b]">11:30 AM</p>
                     </div>

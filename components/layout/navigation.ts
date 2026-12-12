@@ -124,7 +124,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Chatbot Usage", href: "/chatbot/usage", icon: IndianRupee, badge: "NEW" },
       { label: "Cost Analytics", href: "/chatbot/costs", icon: Coins, badge: "NEW" },
       { label: "Chatbot Settings", href: "/chatbot/settings", icon: Settings2, badge: "NEW" },
-      // Who speaks for Swati (ElevenLabs, Cartesia, Sarvam), the voice of each, and hearing it (27 Nov 2026)
+      // Who speaks for Shilpa Sharma (ElevenLabs, Cartesia, Sarvam), the voice of each, and hearing it (27 Nov 2026)
       { label: "Voice Studio", href: "/chatbot/voice", icon: AudioLines, badge: "NEW" },
       { label: "Service Keys & Credits", href: "/chatbot/keys", icon: KeyRound, badge: "NEW" },
       // Cartesia accounts lined up for her voice: one used up, the next speaks (28 Nov 2026)
@@ -139,7 +139,7 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    // Phone calls with the AI agents (Swati, Plivo): the same knowledge as the chatbot, plus each agent's own
+    // Phone calls with the AI agents (Shilpa Sharma, Plivo): the same knowledge as the chatbot, plus each agent's own
     // greeting, instructions, files and voice
     title: "AI Calling",
     items: [
@@ -166,7 +166,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: "Call Details", href: "/calling/calls", icon: ScrollText },
       // What was said on each call, as a chat, with its recording
       { label: "Call Conversations", href: "/calling/conversations", icon: MessagesSquare, badge: "NEW" },
-      // Everyone Swati has talked with on the phone: forget one (she asks their name again) or delete their data
+      // Everyone Shilpa Sharma has talked with on the phone: forget one (she asks their name again) or delete their data
       { label: "Caller History", href: "/calling/callers", icon: UsersRound, badge: "NEW" },
       { label: "Call Recordings", href: "/calling/recordings", icon: Mic },
       // People from phone calls who gave their name or need, or asked for a call back ("Call Leads" until 27 Nov 2026)

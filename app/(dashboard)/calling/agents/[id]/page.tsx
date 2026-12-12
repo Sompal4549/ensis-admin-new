@@ -65,11 +65,11 @@ const TEMPLATES: { label: string; agent: Partial<VoiceAgentInput> }[] = [
   {
     label: "Helpline (incoming calls)",
     agent: {
-      name: "Swati — Helpline",
+      name: "Shilpa Sharma — Helpline",
       description: "Answers calls to the Ensis helpline",
       direction: "inbound",
-      greeting: "नमस्ते, मैं स्वाति, आपकी AI सहायक। एन्सिस में आपका स्वागत है। क्या मैं आपका शुभ नाम जान सकती हूँ?",
-      greetingAgain: "नमस्ते {name} जी, मैं स्वाति, एन्सिस से। बताइए, आज मैं आपकी क्या सहायता कर सकती हूँ?",
+      greeting: "नमस्ते, मैं शिल्पा शर्मा, आपकी AI सहायक। एन्सिस में आपका स्वागत है। क्या मैं आपका शुभ नाम जान सकती हूँ?",
+      greetingAgain: "नमस्ते {name} जी, मैं शिल्पा शर्मा, एन्सिस से। बताइए, आज मैं आपकी क्या सहायता कर सकती हूँ?",
       instructions:
         "You answer the Ensis helpline. Callers are often busy: be calm, polite and brief. Find out what they need (a product, a quotation, clinic or spa setup, delivery or installation), answer from the knowledge, and when they want to talk to the team or it is urgent, connect them or take a call back request — their number is already known. Keep every answer short; ask one question at a time.",
     },
@@ -77,10 +77,10 @@ const TEMPLATES: { label: string; agent: Partial<VoiceAgentInput> }[] = [
   {
     label: "Website form follow-up (outgoing calls)",
     agent: {
-      name: "Swati — Form follow-up",
+      name: "Shilpa Sharma — Form follow-up",
       description: "Calls people who filled a form on the website",
       direction: "outbound",
-      outboundGreeting: "नमस्ते {name} जी, मैं स्वाति, एन्सिस से बात कर रही हूँ। {purpose} क्या अभी दो मिनट बात हो सकती है?",
+      outboundGreeting: "नमस्ते {name} जी, मैं शिल्पा शर्मा, एन्सिस से बात कर रही हूँ। {purpose} क्या अभी दो मिनट बात हो सकती है?",
       instructions:
         "You call people who filled a form on the Ensis website. First ask if it is a good time; if not, ask when to call back and end politely. If yes, say in one line what they asked about, answer their questions from the knowledge, and offer a call back from the team to book. Never push.",
     },
@@ -88,10 +88,10 @@ const TEMPLATES: { label: string; agent: Partial<VoiceAgentInput> }[] = [
   {
     label: "Pre-booking reminder (outgoing calls)",
     agent: {
-      name: "Swati — Pre-booking",
+      name: "Shilpa Sharma — Pre-booking",
       description: "Tells customers about pre-booking plans",
       direction: "outbound",
-      outboundGreeting: "नमस्ते {name} जी, मैं स्वाति, एन्सिस से। आपसे प्री-बुकिंग के बारे में एक छोटी सी जानकारी देनी थी, क्या अभी बात हो सकती है?",
+      outboundGreeting: "नमस्ते {name} जी, मैं शिल्पा शर्मा, एन्सिस से। आपसे प्री-बुकिंग के बारे में एक छोटी सी जानकारी देनी थी, क्या अभी बात हो सकती है?",
       instructions:
         "You call existing customers about Ensis pre-booking plans. Explain the plans briefly and simply (from the knowledge), answer questions, and if they are interested take a call back request so the team can complete the booking. Be gentle — the topic is sensitive.",
     },
@@ -362,7 +362,7 @@ export default function VoiceAgentPage() {
       <PageHeader
         icon={Bot}
         title={isNew ? "Create agent" : form.name || "Agent"}
-        sub={isNew ? "Swati with her own greeting, instructions, knowledge and voice for these calls · click a node to change it" : `${AGENT_DIRECTIONS[form.direction]}${agent?.isDefault ? " · default agent" : ""} · click a node to change it`}
+        sub={isNew ? "Shilpa Sharma with her own greeting, instructions, knowledge and voice for these calls · click a node to change it" : `${AGENT_DIRECTIONS[form.direction]}${agent?.isDefault ? " · default agent" : ""} · click a node to change it`}
       >
         <Link href="/calling/agents" className={outlineBtn}>
           <ArrowLeft className="h-[12px] w-[12px]" /> All agents
@@ -448,7 +448,7 @@ export default function VoiceAgentPage() {
             </PanelHeader>
             <div className="grid gap-[10px] p-[12px] md:grid-cols-2">
               <FormField label="Name" required>
-                <input value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Swati — Helpline" className={inputCls} />
+                <input value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Shilpa Sharma — Helpline" className={inputCls} />
               </FormField>
               <FormField label="Description" hint="For the team; the caller never hears it">
                 <input value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Answers calls to the helpline" className={inputCls} />
@@ -490,9 +490,9 @@ export default function VoiceAgentPage() {
             <div className="space-y-[10px] p-[12px]">
               {handlesIn && (
                 <>
-                  <FormField label="When someone calls" hint="Empty: Swati's own call greeting (AI Training → Greeting). Ask for their name here: she needs it first.">
+                  <FormField label="When someone calls" hint="Empty: Shilpa Sharma's own call greeting (AI Training → Greeting). Ask for their name here: she needs it first.">
                     <div className="flex items-start gap-[6px]">
-                      <textarea value={form.greeting} onChange={(e) => set("greeting", e.target.value)} rows={2} placeholder="नमस्ते, मैं स्वाति, आपकी AI सहायक…" className={textareaCls} />
+                      <textarea value={form.greeting} onChange={(e) => set("greeting", e.target.value)} rows={2} placeholder="नमस्ते, मैं शिल्पा शर्मा, आपकी AI सहायक…" className={textareaCls} />
                       <button type="button" onClick={() => void speak(form.greeting)} disabled={!form.greeting} className={outlineBtn} title="Hear it">
                         <Volume2 className="h-[12px] w-[12px]" />
                       </button>
@@ -518,7 +518,7 @@ export default function VoiceAgentPage() {
                       value={form.outboundGreeting}
                       onChange={(e) => set("outboundGreeting", e.target.value)}
                       rows={2}
-                      placeholder="नमस्ते {name} जी, मैं स्वाति, एन्सिस से बात कर रही हूँ। {purpose} क्या अभी दो मिनट बात हो सकती है?"
+                      placeholder="नमस्ते {name} जी, मैं शिल्पा शर्मा, एन्सिस से बात कर रही हूँ। {purpose} क्या अभी दो मिनट बात हो सकती है?"
                       className={textareaCls}
                     />
                     <button type="button" onClick={() => void speak(form.outboundGreeting)} disabled={!form.outboundGreeting} className={outlineBtn} title="Hear it">
@@ -544,7 +544,7 @@ export default function VoiceAgentPage() {
                 className={textareaCls}
               />
               <p className={mutedText}>
-                Added to Swati&apos;s own rules (persona, Hindi style, prices, grief tone, call back requests, transfer, ending the call) — write only what is special about these calls. Plain
+                Added to Shilpa Sharma&apos;s own rules (persona, Hindi style, prices, grief tone, call back requests, transfer, ending the call) — write only what is special about these calls. Plain
                 words work best; English or Hindi. Try it in Test Chat — it uses what is written here before you save.
               </p>
             </div>
@@ -777,7 +777,7 @@ export default function VoiceAgentPage() {
             <div className="grid gap-[10px] p-[12px] md:grid-cols-3">
               {[
                 ["Hears", "Deepgram (nova-3, Hindi + English)", "The caller's words, as they talk; she can be interrupted."],
-                ["Thinks", "OpenAI (the chatbot's model)", "Swati's rules + these instructions + what the knowledge finds."],
+                ["Thinks", "OpenAI (the chatbot's model)", "Shilpa Sharma's rules + these instructions + what the knowledge finds."],
                 ["Speaks", voiceLabel(form), "Sent to the phone at telephone quality."],
               ].map(([t, v, h]) => (
                 <div key={t} className="rounded-[7px] border border-[#e8e5df] bg-[#fafafa] p-[10px]">

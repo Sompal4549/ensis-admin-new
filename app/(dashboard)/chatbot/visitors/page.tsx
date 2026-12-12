@@ -39,7 +39,7 @@ import DateRangeFilter, { rangeLabel, resolveRange, type DateRange } from "@/com
 const rupees = (inr: number) => `₹${inr > 0 && inr < 1 ? inr.toFixed(3) : inr.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /*
- * Chatbot → Chat Visitors: everyone Swati has chatted with, one row per visitor (by IP).
+ * Chatbot → Chat Visitors: everyone Shilpa Sharma has chatted with, one row per visitor (by IP).
  * Shows whether the IP is blocked, the last message and when, and whether their latest chat is
  * open; the team can block / unblock the IP, close the chat or delete its history.
  * Laid out like Testimonials Management, in the website's colours (navy #0A2B5E, orange #fd6e15).
@@ -275,7 +275,7 @@ export default function ChatVisitorsPage() {
     const others = (v.sameIp || 0) > 1 ? ` (${(v.sameIp || 0) - 1} other visitor${v.sameIp === 2 ? "" : "s"} chat from it)` : "";
     const res = await Swal.fire({
       title: `Block ${displayName(v)}?`,
-      html: `<b>Block this visitor</b>: Swati stops replying to this visitor's browser only; others on the same Wi-Fi chat on.<br/><br/><b>Block whole IP</b>: everyone on IP <b>${v.ip}</b>${others} is blocked — for spam or an attack.`,
+      html: `<b>Block this visitor</b>: Shilpa Sharma stops replying to this visitor's browser only; others on the same Wi-Fi chat on.<br/><br/><b>Block whole IP</b>: everyone on IP <b>${v.ip}</b>${others} is blocked — for spam or an attack.`,
       input: "text",
       inputPlaceholder: "Reason (optional), e.g. spam or abusive messages",
       showCancelButton: true,
@@ -296,7 +296,7 @@ export default function ChatVisitorsPage() {
     const wholeIp = v.blockScope === "ip" || !v.chats;
     const res = await Swal.fire({
       title: `Unblock ${displayName(v)}?`,
-      html: wholeIp ? `Swati will reply to everyone on IP <b>${v.ip}</b> again, and its warnings are reset.` : `Swati will reply to this visitor again, and their warnings are reset.`,
+      html: wholeIp ? `Shilpa Sharma will reply to everyone on IP <b>${v.ip}</b> again, and its warnings are reset.` : `Shilpa Sharma will reply to this visitor again, and their warnings are reset.`,
       showCancelButton: true,
       confirmButtonText: "Unblock",
       ...confirmColors,
@@ -386,7 +386,7 @@ export default function ChatVisitorsPage() {
           <div>
             <h1 className="text-[19px] font-bold leading-[1.15] tracking-[-0.018em] text-[#0A2B5E]">Chat Visitors</h1>
             <p className="mt-0.5 text-[9px] font-medium text-[#6c7587]">
-              Everyone Swati has chatted with — their status, last chat and controls to block, close, clear or delete a chat.
+              Everyone Shilpa Sharma has chatted with — their status, last chat and controls to block, close, clear or delete a chat.
             </p>
           </div>
           <div className="flex items-center gap-[10px]">
@@ -588,7 +588,7 @@ export default function ChatVisitorsPage() {
                   ) : rows.length === 0 ? (
                     <tr>
                       <td colSpan={10} className="py-12 text-center text-[10px] text-[#6c7587]">
-                        {search || filter !== "all" ? "No visitors match these filters." : "Nobody has chatted with Swati yet."}
+                        {search || filter !== "all" ? "No visitors match these filters." : "Nobody has chatted with Shilpa Sharma yet."}
                       </td>
                     </tr>
                   ) : (
@@ -646,7 +646,7 @@ export default function ChatVisitorsPage() {
                           <td className="max-w-[240px] px-[12px] py-[8px]" title={v.lastMessage?.content}>
                             <span className="block truncate text-[8px] font-medium text-[#334155]">
                               <span className={`font-bold ${v.lastMessage?.role === "user" ? "text-[#e85a05]" : "text-[#134698]"}`}>
-                                {v.lastMessage ? (v.lastMessage.role === "user" ? "Visitor: " : "Swati: ") : ""}
+                                {v.lastMessage ? (v.lastMessage.role === "user" ? "Visitor: " : "Shilpa Sharma: ") : ""}
                               </span>
                               {v.lastMessage?.content || (v.clearedAt ? <i className="text-[#6c7587]">Chat cleared</i> : "—")}
                             </span>

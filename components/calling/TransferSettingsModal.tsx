@@ -211,7 +211,7 @@ export default function TransferSettingsModal({
               />
               <FormField
                 label="Pause before the next one is rung"
-                hint="The caller hears the music and Swati's “please wait” meanwhile"
+                hint="The caller hears the music and Shilpa Sharma's “please wait” meanwhile"
               >
                 <select
                   value={gap}
@@ -298,7 +298,7 @@ export default function TransferSettingsModal({
                       timeline.holdSeconds || timeline.end,
                     ),
                   )}
-                  : no one picked up — Swati says sorry and notes a call back
+                  : no one picked up — Shilpa Sharma says sorry and notes a call back
                 </p>
               )}
             </div>

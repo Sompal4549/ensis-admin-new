@@ -38,7 +38,7 @@ const dayOf = (value?: string) =>
 const timeOf = (value?: string) =>
   value ? new Date(value).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }) : "";
 
-/** What the call is about: the callback's reason and summary, else Swati's case notes */
+/** What the call is about: the callback's reason and summary, else Shilpa Sharma's case notes */
 const callAbout = (r: ChatSummary) => ({
   reason: r.callback?.reason || r.memory?.need || "",
   summary: r.callback?.summary || r.memory?.summary || "",
@@ -144,7 +144,7 @@ export default function ChatbotLeadsPage() {
           title="Chatbot Leads"
           sub={
             <>
-              Visitors who shared their details with Swati · <span className="font-semibold text-[#e85a05]">{rangeLabel(range)}</span>
+              Visitors who shared their details with Shilpa Sharma · <span className="font-semibold text-[#e85a05]">{rangeLabel(range)}</span>
             </>
           }
         >

@@ -22,7 +22,7 @@ import AnswerPopup from "./AnswerPopup";
 
 /*
  * "Questions & Answers" tab of the Chatbot Manager. Answers are saved to the draft on the
- * server; once published, "Approved" answers are what Swati answers with. The review
+ * server; once published, "Approved" answers are what Shilpa Sharma answers with. The review
  * queue lists real questions the bot could not answer, and "Test Reply" asks the real bot.
  */
 
@@ -263,7 +263,7 @@ export default function QuestionsAnswersTab({ onChange, onOpenHistory, notify, r
     const done: Answer = { ...a, question: a.question.trim(), status: "Approved" };
     setAnswers((prev) => prev.map((x) => (x.id === done.id ? done : x)));
     onChange();
-    notify(`Approved — “${done.question}” is saved in AI Training → Knowledge, and Swati answers with it`);
+    notify(`Approved — “${done.question}” is saved in AI Training → Knowledge, and Shilpa Sharma answers with it`);
   };
 
   // Answers are saved as they change (in the popup): the page's Save Draft has nothing of this tab's left to save
@@ -273,7 +273,7 @@ export default function QuestionsAnswersTab({ onChange, onOpenHistory, notify, r
   const remove = (target: Answer) => {
     setConfirm({
       title: "Remove this answer?",
-      body: `“${target.question}” will no longer be used by Swati${target.status === "Approved" ? ", and it is taken out of AI Training → Knowledge now" : ""}.`,
+      body: `“${target.question}” will no longer be used by Shilpa Sharma${target.status === "Approved" ? ", and it is taken out of AI Training → Knowledge now" : ""}.`,
       confirmLabel: "Remove Answer",
       danger: true,
       run: () => {
@@ -298,7 +298,7 @@ export default function QuestionsAnswersTab({ onChange, onOpenHistory, notify, r
     const done: Answer = { ...a, status: "Needs Review" };
     setAnswers((prev) => prev.map((x) => (x.id === done.id ? done : x)));
     onChange();
-    notify(`Disapproved — “${done.question}” is out of AI Training → Knowledge, and Swati no longer answers with it`);
+    notify(`Disapproved — “${done.question}” is out of AI Training → Knowledge, and Shilpa Sharma no longer answers with it`);
   };
 
   /** The popup's answer saved as it is, approved, or taken back to review; a problem to show, or "" */
@@ -314,9 +314,9 @@ export default function QuestionsAnswersTab({ onChange, onOpenHistory, notify, r
     onChange();
     notify(
       action === "approve"
-        ? `Approved — “${done.question}” is saved in AI Training → Knowledge, and Swati answers with it`
+        ? `Approved — “${done.question}” is saved in AI Training → Knowledge, and Shilpa Sharma answers with it`
         : action === "disapprove"
-          ? `Disapproved — “${done.question}” is out of AI Training → Knowledge, and Swati no longer answers with it`
+          ? `Disapproved — “${done.question}” is out of AI Training → Knowledge, and Shilpa Sharma no longer answers with it`
           : `Answer saved — “${done.question}”`
     );
     setPopup(null);
@@ -334,7 +334,7 @@ export default function QuestionsAnswersTab({ onChange, onOpenHistory, notify, r
     const question = test.question.trim();
     if (!question || testing) return;
     setTesting(true);
-    setResult({ text: "Swati is thinking…", source: "Draft (saved, not yet published)" });
+    setResult({ text: "Shilpa Sharma is thinking…", source: "Draft (saved, not yet published)" });
     chatbotManagerApi
       .test({ question, language: test.language === "Hindi" ? "हिंदी" : test.language, mode: "draft" })
       .then((r) =>
@@ -566,7 +566,7 @@ export default function QuestionsAnswersTab({ onChange, onOpenHistory, notify, r
 
         <div className={`${cardClass} flex flex-1 flex-col px-[16px] pb-[10px] pt-[10px]`}>
           <div className={`${cardHead} -mx-[16px] -mt-[10px]`}>
-            <CardTitle icon={FlaskConical} title="Test an Answer" sub="Swati's reply, before publishing" />
+            <CardTitle icon={FlaskConical} title="Test an Answer" sub="Shilpa Sharma's reply, before publishing" />
           </div>
           <div className="mt-[8px] grid grid-cols-[208px_108px_1fr] items-end gap-x-[14px]">
             <label>

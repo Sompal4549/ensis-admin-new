@@ -35,7 +35,7 @@ import ReviewQuestionModal, { type ReviewItem } from "./ReviewQuestionModal";
 /*
  * "AI Knowledge & Answers" tab of the Chatbot Manager. Sources are fetched / read / stored
  * on the server (website pages, PDF / DOCX / TXT documents, typed text); published sources
- * are what Swati answers from. Test replies come from the real bot, and the review
+ * are what Shilpa Sharma answers from. Test replies come from the real bot, and the review
  * queue lists real visitor questions it could not answer. Sized to fit the shared Buttons & Flows height.
  */
 
@@ -115,7 +115,7 @@ const askBot = (question: string, language: string, mode: "Live" | "Draft"): Pro
     .then((r) => ({
       found: r.found,
       text: r.text,
-      source: r.found ? { name: "Swati knowledge", detail: mode === "Live" ? "Published answers & sources" : "Draft answers & sources" } : undefined,
+      source: r.found ? { name: "Shilpa Sharma knowledge", detail: mode === "Live" ? "Published answers & sources" : "Draft answers & sources" } : undefined,
     }))
     .catch((e: Error) => ({ found: false, text: e.message || "The AI could not reply. Please try again." }));
 
@@ -142,7 +142,7 @@ export default function AIKnowledgeTab({ onChange, onGoToTab, notify }: Props) {
   const [mode, setMode] = useState<"Live" | "Draft">("Draft");
   const [question, setQuestion] = useState("Panchakarma table kitne ka hai?");
   const [language, setLanguage] = useState("Hinglish");
-  const [result, setResult] = useState<TestResult>({ found: true, text: "Ask a question and press Test to see Swati’s real reply." });
+  const [result, setResult] = useState<TestResult>({ found: true, text: "Ask a question and press Test to see Shilpa Sharma’s real reply." });
   const [testing, setTesting] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmOptions | null>(null);
   const closeConfirm = useCallback(() => setConfirm(null), []);
@@ -229,7 +229,7 @@ export default function AIKnowledgeTab({ onChange, onGoToTab, notify }: Props) {
               <dd className="text-[#dc2626]">{s.error}</dd>
             </>
           )}
-          <dt className="col-span-2 mt-[6px] text-[11.2px] text-[#64748b]">Text Swati reads ({(s.chars ?? 0).toLocaleString("en-IN")} characters):</dt>
+          <dt className="col-span-2 mt-[6px] text-[11.2px] text-[#64748b]">Text Shilpa Sharma reads ({(s.chars ?? 0).toLocaleString("en-IN")} characters):</dt>
           <dd className="col-span-2 max-h-[160px] overflow-y-auto whitespace-pre-line rounded-[6px] bg-[#f7f8fa] px-[10px] py-[6px] text-[11.2px] text-[#334155]">{s.preview || "—"}</dd>
         </dl>
       ),
@@ -238,7 +238,7 @@ export default function AIKnowledgeTab({ onChange, onGoToTab, notify }: Props) {
   const deleteSource = (s: Source) =>
     setConfirm({
       title: `Delete “${s.name}”?`,
-      body: "Swati will stop using this source. Published answers from it stay live until you publish this change.",
+      body: "Shilpa Sharma will stop using this source. Published answers from it stay live until you publish this change.",
       confirmLabel: "Delete Source",
       danger: true,
       run: () => {
@@ -318,7 +318,7 @@ export default function AIKnowledgeTab({ onChange, onGoToTab, notify }: Props) {
     if (!text.trim() || testing) return;
     setTesting(true);
     setRating(null);
-    setResult({ found: true, text: "Swati is thinking…" });
+    setResult({ found: true, text: "Shilpa Sharma is thinking…" });
     askBot(text.trim(), language, testMode)
       .then(setResult)
       .finally(() => setTesting(false));
@@ -402,7 +402,7 @@ export default function AIKnowledgeTab({ onChange, onGoToTab, notify }: Props) {
           {sub === "Knowledge Sources" && (
             <div className={`${cardClass} px-[14px] pb-[6px] pt-[8px]`}>
               <div className={`${cardHead} -mx-[14px] -mt-[8px]`}>
-                <CardTitle icon={Database} title="Knowledge Sources" sub="Pages and documents Swati reads" />
+                <CardTitle icon={Database} title="Knowledge Sources" sub="Pages and documents Shilpa Sharma reads" />
                 <span className="relative">
                   <button
                     type="button"
@@ -680,7 +680,7 @@ export default function AIKnowledgeTab({ onChange, onGoToTab, notify }: Props) {
         {/* ── Right: tester ── */}
         <div className={`${cardClass} flex min-h-0 flex-col px-[14px] pb-[8px] pt-[8px]`}>
           <div className={`${cardHead} -mx-[14px] -mt-[8px]`}>
-            <CardTitle icon={FlaskConical} title="Test Swati" sub="Before publishing" />
+            <CardTitle icon={FlaskConical} title="Test Shilpa Sharma" sub="Before publishing" />
             <div className="flex overflow-hidden rounded-[7px] border border-[#dfe3e8]">
               {(["Live", "Draft"] as const).map((m) => (
                 <button
