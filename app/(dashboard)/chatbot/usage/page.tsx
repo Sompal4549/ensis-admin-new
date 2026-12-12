@@ -9,7 +9,7 @@ import { KpiCard, PageHeader, PanelHeader, actionBtn, iconBtn, mutedText, panel,
 import { dateTime, duration, longDuration, phone, rupees } from "@/components/calling/callingUi";
 import { chatbotApi, type ChatbotBudgetStatus, type ChatUsageRow, type ChatUsageTotals } from "@/lib/chatbotApi";
 
-// This month against the budget (Swati's Module 31): what the chatbot does at each level
+// This month against the budget (Shilpa Sharma's Module 31): what the chatbot does at each level
 const LEVEL_TEXT: Record<ChatbotBudgetStatus["level"], string> = {
   off: "No monthly limit set",
   ok: "Normal",
@@ -157,7 +157,7 @@ export default function ChatbotUsagePage() {
               </div>
             )}
             <p className={mutedText}>
-              Swati&apos;s Module 31: the team is emailed at 50% and 75%; general questions pause at 90%; past the ordinary budget only genuine needs
+              Shilpa Sharma&apos;s Module 31: the team is emailed at 50% and 75%; general questions pause at 90%; past the ordinary budget only genuine needs
               get AI replies.{" "}
               <Link href="/chatbot/settings" className="font-bold text-[#e85a05] hover:underline">
                 Change the budget

@@ -27,7 +27,7 @@ function IncomingNumbers() {
     };
   }, []);
   if (!data) return null;
-  const agentName = (id: string | null) => data.agents.find((a) => a._id === id)?.name || `${data.agents.find((a) => a.isDefault)?.name || "Swati"} (default)`;
+  const agentName = (id: string | null) => data.agents.find((a) => a._id === id)?.name || `${data.agents.find((a) => a.isDefault)?.name || "Shilpa Sharma"} (default)`;
   const numbers = data.list.configs.flatMap((c) => c.numbers.map((n) => ({ ...n, config: c.name })));
   return (
     <div className={`${panel} !flex-row flex-wrap items-center gap-[6px] px-[9px] py-[5px]`} style={ringShadow}>
@@ -66,7 +66,7 @@ export default function InboundCallsPage() {
         direction="inbound"
         icon={PhoneIncoming}
         title="Inbound Calls"
-        sub={(total, period) => `People who called our number and spoke to Swati — ${total} call${total === 1 ? "" : "s"} ${period}`}
+        sub={(total, period) => `People who called our number and spoke to Shilpa Sharma — ${total} call${total === 1 ? "" : "s"} ${period}`}
         beside={<IncomingNumbers />}
       />
     </Suspense>

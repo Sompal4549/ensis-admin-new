@@ -62,8 +62,8 @@ export const longDuration = (seconds?: number) => {
   return `${Math.floor(s / 3600)}h ${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}m`;
 };
 
-/** The agent's short name ("Swati — Ensis Helpline" → "Swati") */
-export const agentShort = (c: Pick<PhoneCallView, "agentName">) => (c.agentName || "Swati").replace(/\s+—.*$/, "");
+/** The agent's short name ("Shilpa Sharma — Ensis Helpline" → "Shilpa Sharma") */
+export const agentShort = (c: Pick<PhoneCallView, "agentName">) => (c.agentName || "Shilpa Sharma").replace(/\s+—.*$/, "");
 
 export const callerName = (c: Pick<PhoneCallView, "name">) => (c.name && c.name !== "Visitor" ? c.name : "Unknown caller");
 
@@ -469,11 +469,11 @@ export function CallDetailModal({ id, onClose }: { id: string | null; onClose: (
             <Fact label="Duration" value={duration(c.durationSec)} />
             <Fact label={c.direction === "inbound" ? "Caller's number" : "Number called"} value={phone(c.customer)} />
             <Fact label={c.direction === "inbound" ? "Called on" : "Called from"} value={phone(lineOf(c))} />
-            <Fact label="Agent" value={c.agentName || "Swati"} />
+            <Fact label="Agent" value={c.agentName || "Shilpa Sharma"} />
             <Fact label="Need" value={c.need || notes?.need || "—"} />
             <Fact label="Callback" value={detail?.callback?.status ? `${detail.callback.status}${detail.callback.preferredTime ? ` · ${detail.callback.preferredTime}` : ""}` : "—"} />
             <Fact label="Cost" value={callCost(c)} />
-            {c.purpose && <Fact label="Why Swati called" value={c.purpose} />}
+            {c.purpose && <Fact label="Why Shilpa Sharma called" value={c.purpose} />}
             {c.placedBy && <Fact label="Placed by" value={c.placedBy} />}
             {c.hangupCause && <Fact label="Ended" value={`${c.hangupCause}${c.hangupSource ? ` (${c.hangupSource})` : ""}`} />}
             {c.transfer?.to && (
@@ -496,7 +496,7 @@ export function CallDetailModal({ id, onClose }: { id: string | null; onClose: (
 
           {(notes?.summary || notes?.nextAction) && (
             <div className="rounded-[7px] border border-[#fdc89c] bg-[#fff8f1] p-[10px]">
-              <p className="text-[8.5px] font-bold uppercase tracking-wide text-[#e85a05]">Swati&apos;s case notes</p>
+              <p className="text-[8.5px] font-bold uppercase tracking-wide text-[#e85a05]">Shilpa Sharma&apos;s case notes</p>
               {notes?.summary && <p className={`mt-[4px] ${rowText} !font-medium`}>{notes.summary}</p>}
               {notes?.nextAction && (
                 <p className={`mt-[4px] ${mutedText}`}>
@@ -520,7 +520,7 @@ export function CallDetailModal({ id, onClose }: { id: string | null; onClose: (
                     <div className={`max-w-[80%] rounded-[8px] px-[9px] py-[6px] ${swati ? "bg-[#eef3fb]" : "bg-[#fff4ea]"}`}>
                       <p className="text-[8.5px] font-medium leading-[1.45] text-[#19274a]">{line.text}</p>
                       <p className="mt-[2px] text-[7px] font-medium text-[#68758d]">
-                        {swati ? c.agentName || "Swati" : callerName(c)} ·{" "}
+                        {swati ? c.agentName || "Shilpa Sharma" : callerName(c)} ·{" "}
                         {new Date(line.at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true })}
                       </p>
                     </div>
@@ -557,7 +557,7 @@ export function AgentSelect({ agents, value, onChange }: { agents: VoiceAgentVie
   const fallback = agents.find((a) => a.isDefault);
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)} className={`${selectCls} h-[34px] w-full`}>
-      <option value="">{fallback ? `Default agent (${fallback.name})` : "Swati (no agent set up)"}</option>
+      <option value="">{fallback ? `Default agent (${fallback.name})` : "Shilpa Sharma (no agent set up)"}</option>
       {agents.map((a) => (
         <option key={a._id} value={a._id}>
           {a.name}
@@ -583,7 +583,7 @@ export function NumberSelect({ numbers, value, onChange }: { numbers: NumberOpti
   );
 }
 
-/* ── "Call now": Swati calls a number ── */
+/* ── "Call now": Shilpa Sharma calls a number ── */
 
 export function CallNowModal({
   open,

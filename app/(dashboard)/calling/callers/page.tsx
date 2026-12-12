@@ -30,8 +30,8 @@ import DateRangeFilter, { rangeLabel, resolveRange, type DateRange } from "@/com
 import CallerModal from "./CallerModal";
 
 /*
- * AI Calling → Callers: everyone Swati has talked with on the phone, one row per number (as Chat Visitors is for the
- * website chat): their name, their calls in and out, the last one, and whether Swati remembers them. The team can make
+ * AI Calling → Callers: everyone Shilpa Sharma has talked with on the phone, one row per number (as Chat Visitors is for the
+ * website chat): their name, their calls in and out, the last one, and whether Shilpa Sharma remembers them. The team can make
  * her forget a caller (on their next call she asks their name again; the call details and recordings stay) or delete all
  * of their data (calls, recordings — from Plivo too — and conversations).
  */
@@ -76,7 +76,7 @@ const KPI: { key: keyof CallerCounts; filter?: CallerFilter; title: string; foot
   { key: "all", filter: "all", title: "TOTAL CALLERS", footer: "View all callers", icon: UsersRound, tone: "bg-[#eef3fb] text-[#0A2B5E] ring-[#c9d6ec]", tint: "#d6e2f5", border: "#c3d3ee", num: NAVY },
   { key: "inbound", filter: "inbound", title: "CALLED US (INBOUND)", footer: "View inbound callers", icon: PhoneIncoming, tone: "bg-emerald-50 text-emerald-700 ring-emerald-200", tint: "#c9f5d9", border: "#a7e8be", num: "#15803d" },
   { key: "outbound", filter: "outbound", title: "WE CALLED (OUTBOUND)", footer: "View outbound callers", icon: PhoneOutgoing, tone: "bg-[#eaf2fd] text-[#134698] ring-[#bcd3f3]", tint: "#cfe2fb", border: "#b3cdf3", num: "#134698" },
-  { key: "known", filter: "known", title: "SWATI REMEMBERS", footer: "Greeted by name next time", icon: BrainCircuit, tone: "bg-[#fff4ea] text-[#e85a05] ring-[#fdc89c]", tint: "#ffdcbf", border: "#fdc89c", num: "#e85a05" },
+  { key: "known", filter: "known", title: "SHILPA SHARMA REMEMBERS", footer: "Greeted by name next time", icon: BrainCircuit, tone: "bg-[#fff4ea] text-[#e85a05] ring-[#fdc89c]", tint: "#ffdcbf", border: "#fdc89c", num: "#e85a05" },
   { key: "today", filter: "today", title: "CALLED TODAY", footer: "Last call today", icon: CalendarClock, tone: "bg-[#fff4ea] text-[#e85a05] ring-[#fdc89c]", tint: "#ffdcbf", border: "#fdc89c", num: "#e85a05" },
   { key: "leads", title: "CALLBACK LEADS", footer: "Asked for a call back", icon: PhoneForwarded, tone: "bg-rose-50 text-rose-700 ring-rose-200", tint: "#fecdd3", border: "#fda4af", num: "#be123c" },
 ];
@@ -85,7 +85,7 @@ const FILTER_OPTIONS: { value: CallerFilter; label: string }[] = [
   { value: "all", label: "All Callers" },
   { value: "inbound", label: "Called Us" },
   { value: "outbound", label: "We Called" },
-  { value: "known", label: "Swati Remembers" },
+  { value: "known", label: "Shilpa Sharma Remembers" },
   { value: "today", label: "Called Today" },
 ];
 
@@ -226,22 +226,22 @@ export default function CallersPage() {
 
   const forget = async (c: Caller) => {
     const res = await Swal.fire({
-      title: `Make Swati forget ${displayName(c)}?`,
-      html: `On their next call Swati treats <b>${phoneOf(c.customer)}</b> as a new caller and asks their name again. Their call details, recordings and conversations stay here for the team.`,
+      title: `Make Shilpa Sharma forget ${displayName(c)}?`,
+      html: `On their next call Shilpa Sharma treats <b>${phoneOf(c.customer)}</b> as a new caller and asks their name again. Their call details, recordings and conversations stay here for the team.`,
       icon: "question",
       showCancelButton: true,
       confirmButtonText: "Forget Caller",
       ...confirmColors,
       confirmButtonColor: ORANGE,
     });
-    if (res.isConfirmed) run(() => callersApi.forget(c.customer), "Swati will ask their name again");
+    if (res.isConfirmed) run(() => callersApi.forget(c.customer), "Shilpa Sharma will ask their name again");
   };
 
   const remove = async (c: Caller) => {
     const res = await Swal.fire({
       title: `Delete data of ${displayName(c)}?`,
       html:
-        `Deletes the calls of <b>${phoneOf(c.customer)}</b> and their conversations with Swati. On their next call she asks their name again. This cannot be undone.` +
+        `Deletes the calls of <b>${phoneOf(c.customer)}</b> and their conversations with Shilpa Sharma. On their next call she asks their name again. This cannot be undone.` +
         (c.recordings
           ? `<br/><br/>They have <b>${c.recordings}</b> call recording${c.recordings === 1 ? "" : "s"}. Tick below to delete ${c.recordings === 1 ? "it" : "them"} too (from Plivo as well); left unticked, the calls with a recording stay, with ${c.recordings === 1 ? "it" : "them"}, in Call Recordings.` +
             // Their recordings: deleted only when ticked (a plain checkbox in the dialog's own colours, above the buttons)
@@ -278,7 +278,7 @@ export default function CallersPage() {
     const res = await Swal.fire({
       title: `Delete data of ${n} caller${n === 1 ? "" : "s"}?`,
       html:
-        `Deletes the calls of the <b>${n}</b> ticked caller${n === 1 ? "" : "s"} and their conversations with Swati. On their next call she asks their name again. This cannot be undone.` +
+        `Deletes the calls of the <b>${n}</b> ticked caller${n === 1 ? "" : "s"} and their conversations with Shilpa Sharma. On their next call she asks their name again. This cannot be undone.` +
         (recordings
           ? `<br/><br/>They have <b>${recordings}</b> call recording${recordings === 1 ? "" : "s"} in all. Tick below to delete ${recordings === 1 ? "it" : "them"} too (from Plivo as well); left unticked, the calls with a recording stay, with ${recordings === 1 ? "it" : "them"}.` +
             `<label style="display:flex;align-items:center;justify-content:center;gap:9px;margin-top:16px;cursor:pointer;font-size:14px;font-weight:700;color:inherit">` +
@@ -325,7 +325,7 @@ export default function CallersPage() {
           <div>
             <h1 className="text-[19px] font-bold leading-[1.15] tracking-[-0.018em] text-[#0A2B5E]">Caller History</h1>
             <p className="mt-0.5 text-[9px] font-medium text-[#6c7587]">
-              Everyone Swati has talked with on the phone — their calls in and out, what she remembers, and controls to make her forget a caller or delete their data.
+              Everyone Shilpa Sharma has talked with on the phone — their calls in and out, what she remembers, and controls to make her forget a caller or delete their data.
             </p>
           </div>
           <div className="flex items-center gap-[10px]">
@@ -455,7 +455,7 @@ export default function CallersPage() {
               <table className="w-full min-w-[980px] border-collapse text-left">
                 <thead>
                   <tr className="h-[32px] border-b border-[#e8e5df] bg-[#0A2B5E]">
-                    {["S.No", "Caller", "Number", "Calls", "Talked", "About", "Last Call", "Swati", "Actions"].map((h, i, all) => (
+                    {["S.No", "Caller", "Number", "Calls", "Talked", "About", "Last Call", "Shilpa Sharma", "Actions"].map((h, i, all) => (
                       <th key={h} className={`whitespace-nowrap px-[12px] py-[6px] text-[7.5px] font-bold uppercase tracking-wide text-white ${i === all.length - 1 ? "text-right" : ""}`}>
                         {i === 0 ? (
                           <label className="inline-flex cursor-pointer items-center gap-[6px]">
@@ -491,7 +491,7 @@ export default function CallersPage() {
                   ) : rows.length === 0 ? (
                     <tr>
                       <td colSpan={9} className="py-12 text-center text-[10px] text-[#6c7587]">
-                        {search || filter !== "all" ? "No callers match these filters." : "Nobody has talked with Swati on the phone yet."}
+                        {search || filter !== "all" ? "No callers match these filters." : "Nobody has talked with Shilpa Sharma on the phone yet."}
                       </td>
                     </tr>
                   ) : (
@@ -554,7 +554,7 @@ export default function CallersPage() {
                               </button>
                               <button
                                 type="button"
-                                title={c.known ? "Make Swati forget them (she asks their name again)" : "Swati has already forgotten them"}
+                                title={c.known ? "Make Shilpa Sharma forget them (she asks their name again)" : "Shilpa Sharma has already forgotten them"}
                                 disabled={busy || !c.known}
                                 onClick={() => forget(c)}
                                 className={`${iconBtn} border-orange-400/30 bg-orange-500/10 text-orange-600 shadow-[0_2px_6px_rgba(249,115,22,0.12)] hover:bg-orange-500/20`}
@@ -673,7 +673,7 @@ export default function CallersPage() {
                   ))}
                   {selected.summary && (
                     <div className="col-span-2 rounded-[4px] border border-[#fdc89c] bg-[#fff8f2] px-[8px] py-[5px] text-[7.5px] font-medium leading-snug text-[#7c2d12]">
-                      <b>What Swati remembers:</b> {selected.summary}
+                      <b>What Shilpa Sharma remembers:</b> {selected.summary}
                     </div>
                   )}
                 </dl>
@@ -745,7 +745,7 @@ export default function CallersPage() {
                     type="button"
                     disabled={busy || !selected.known}
                     onClick={() => forget(selected)}
-                    title="On their next call Swati asks their name again"
+                    title="On their next call Shilpa Sharma asks their name again"
                     className="flex h-[30px] items-center justify-center gap-[5px] rounded-[6px] border border-[#fdc89c] bg-[#fff4ea] text-[8.5px] font-semibold text-[#e85a05] transition hover:bg-[#ffe8d5] disabled:opacity-50"
                   >
                     <UserRoundX className="h-[12px] w-[12px]" /> {selected.known ? "Forget Caller" : "Already Forgotten"}

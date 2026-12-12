@@ -49,7 +49,7 @@ export default function BulkCallingPage() {
   }, [running]);
 
   const refresh = () => setReloadKey((k) => k + 1);
-  const agentName = (id?: string) => agents.find((a) => a._id === id)?.name || `${agents.find((a) => a.isDefault)?.name || "Swati"} (default)`;
+  const agentName = (id?: string) => agents.find((a) => a._id === id)?.name || `${agents.find((a) => a.isDefault)?.name || "Shilpa Sharma"} (default)`;
 
   const act = async (c: CampaignView, action: "start" | "resume" | "pause" | "cancel") => {
     if (action === "cancel" && !(await confirmAction({ title: `Stop ${c.name}?`, text: "No more calls go out from this list. It can't be started again.", confirm: "Stop list", danger: true }))) return;

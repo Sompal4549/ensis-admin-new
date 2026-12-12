@@ -48,7 +48,7 @@ import TranslateBar from "@/components/chatbot/TranslateBar";
 import { avatarColor, dayLabel, formatDateTime, formatTime, MessageText, pagePath, timeAgo, whatsappLink } from "@/components/chatbot/chatbotUtils";
 import { chatbotApi, type ChatDetail, type ChatFile, type ChatMemory, type ChatMessage, type ChatSummary } from "@/lib/chatbotApi";
 
-/* Swati's case notes for the open chat (saved by the backend as the conversation goes on): what the visitor needs,
+/* Shilpa Sharma's case notes for the open chat (saved by the backend as the conversation goes on): what the visitor needs,
    where, what is still pending and the next step. A small button in the chat's header, next to "Online"; the notes
    open below it when clicked. */
 const NOTE_ROWS: { key: keyof ChatMemory; label: string }[] = [
@@ -103,9 +103,9 @@ function CaseNotes({ memory }: { memory: ChatMemory }) {
 }
 
 /*
- * Chat Conversations — every Swati chat, laid out like the Design House admin's page and dressed like Swati's own
+ * Chat Conversations — every Shilpa Sharma chat, laid out like the Design House admin's page and dressed like Shilpa Sharma's own
  * chat window on the website (deep maroon, gold and cream, the ghat artwork behind the messages). Chats on the left,
- * the conversation on the right. Live chat: take a chat over from Swati, write to the visitor (or send a photo or a
+ * the conversation on the right. Live chat: take a chat over from Shilpa Sharma, write to the visitor (or send a photo or a
  * document), and hand it back. The visitor's chat window shows your messages within a few seconds, with its chime;
  * here a chime plays when a visitor writes.
  */
@@ -117,7 +117,7 @@ const LIST_POLL_MS = 12000;
 // Wrote within this long: shown as online (green dot, top of Recent Chats)
 const ONLINE_MS = 10 * 60 * 1000;
 const RECENT_COUNT = 12;
-// Swati, the avatar on the website
+// Shilpa Sharma, the avatar on the website
 const SWATI_AVATAR = "/swati-avatar.png";
 const RING_SHADOW = "rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(90, 14, 25, 0.16) 0px 0px 0px 1px";
 const MAROON = "linear-gradient(135deg,#560d18 0%,#76192a 55%,#8f2433 100%)";
@@ -450,7 +450,7 @@ function Conversations() {
     setTimeout(() => setCopied(null), 1500);
   };
 
-  /* ── Live chat: take the chat over from Swati, write to the visitor, hand it back ── */
+  /* ── Live chat: take the chat over from Shilpa Sharma, write to the visitor, hand it back ── */
   const runAction = async (kind: "takeover" | "release" | "reply", action: () => Promise<ChatDetail>) => {
     if (!detailKey) return false;
     setBusy(kind);
@@ -479,7 +479,7 @@ function Conversations() {
   };
   const handBack = () => detail && void runAction("release", () => chatbotApi.release(detail._id));
 
-  // Writing while Swati still has the chat takes it over first. A file goes with the text as its caption.
+  // Writing while Shilpa Sharma still has the chat takes it over first. A file goes with the text as its caption.
   const sendReply = async (e?: FormEvent) => {
     e?.preventDefault();
     const text = draft.trim();
@@ -595,7 +595,7 @@ function Conversations() {
             <div>
               <h1 className="text-[19px] font-bold leading-[1.15] tracking-[-0.018em] text-[#6b1420]">Chat Conversations</h1>
               <p className="mt-0.5 text-[9px] font-medium text-[#8d7a66]">
-                Every Swati chat, live with the visitor · <span className="font-semibold text-[#a86b16]">{rangeLabel(range)}</span> · {total}{" "}
+                Every Shilpa Sharma chat, live with the visitor · <span className="font-semibold text-[#a86b16]">{rangeLabel(range)}</span> · {total}{" "}
                 {total === 1 ? "chat" : "chats"}
               </p>
             </div>
@@ -695,7 +695,7 @@ function Conversations() {
             </div>
 
             <div className="flex-1 overflow-y-auto px-[16px] pb-[14px]">
-              {/* Recent Chats: who is chatting with Swati right now */}
+              {/* Recent Chats: who is chatting with Shilpa Sharma right now */}
               {recent.length > 0 && filter === "all" && !debounced && (
                 <div className="mb-[14px] rounded-[12px] border border-[#ecd3a6]/70 bg-gradient-to-br from-[#fbecd2] to-[#fffaf1] px-[10px] pb-[8px] pt-[10px]">
                   <div className="mb-[8px] flex items-center justify-between">
@@ -759,7 +759,7 @@ function Conversations() {
             </div>
           </aside>
 
-          {/* ── RIGHT: the conversation, dressed like Swati's chat window ── */}
+          {/* ── RIGHT: the conversation, dressed like Shilpa Sharma's chat window ── */}
           <section className={`min-w-0 flex-1 flex-col bg-[#fdf7ec] ${selectedId ? "flex" : "hidden md:flex"}`}>
             {!selectedId ? (
               <div className="relative flex h-full flex-col items-center justify-center gap-[10px] overflow-hidden p-[24px] text-center">
@@ -769,7 +769,7 @@ function Conversations() {
                 </div>
                 <p className="relative text-[14px] font-bold text-[#6b1420]">Select a conversation</p>
                 <p className="relative max-w-[330px] rounded-[12px] border border-[#ecd3a6] bg-[#fffaf1]/95 px-[12px] py-[7px] text-[9.5px] text-[#6b4a35]">
-                  Choose a chat on the left to read it. You can take any chat over from Swati and talk to the visitor yourself.
+                  Choose a chat on the left to read it. You can take any chat over from Shilpa Sharma and talk to the visitor yourself.
                 </p>
               </div>
             ) : detailLoading && !detail ? (
@@ -807,7 +807,7 @@ function Conversations() {
                         ) : (
                           <span className="text-white/75">{lastVisitorAt ? `Last seen ${timeAgo(lastVisitorAt).toLowerCase()}` : "Hasn't written yet"}</span>
                         )}
-                        {/* Swati's case notes: the team sees the case without reading the whole chat */}
+                        {/* Shilpa Sharma's case notes: the team sees the case without reading the whole chat */}
                         {detail.memory && (detail.memory.summary || detail.memory.need) && <CaseNotes memory={detail.memory} />}
                         {live ? (
                           <Chip tone="green" icon={<Headset className="h-[10px] w-[10px]" />}>
@@ -819,7 +819,7 @@ function Conversations() {
                           </Chip>
                         ) : (
                           <Chip tone="gold" icon={<Bot className="h-[10px] w-[10px]" />}>
-                            Swati
+                            Shilpa Sharma
                           </Chip>
                         )}
                         {nameOf(detail) && detail.visitor?.ip && (
@@ -933,7 +933,7 @@ function Conversations() {
                   </div>
                 )}
 
-                {/* Who is replying: Swati, or you (take over / hand back) */}
+                {/* Who is replying: Shilpa Sharma, or you (take over / hand back) */}
                 <div className="bg-[#fdf7ec] px-[16px] pt-[8px]">
                   {detail.closed ? (
                     <Banner tone="grey" icon={<Lock className="h-[16px] w-[16px]" />} title="This chat was closed" text="The visitor's next message starts a new chat." />
@@ -942,7 +942,7 @@ function Conversations() {
                       tone="green"
                       icon={<Headset className="h-[16px] w-[16px]" />}
                       title="You're chatting live"
-                      text="Swati is paused. The visitor sees your messages in their chat window, with a chime."
+                      text="Shilpa Sharma is paused. The visitor sees your messages in their chat window, with a chime."
                       action={
                         <button
                           type="button"
@@ -951,7 +951,7 @@ function Conversations() {
                           className="flex h-[25px] items-center gap-[5px] rounded-[7px] border border-[#15803d]/50 bg-white px-[11px] text-[9.5px] font-bold text-[#15803d] transition hover:bg-[#15803d] hover:text-white disabled:opacity-50"
                         >
                           {busy === "release" ? <Loader2 className="h-[11px] w-[11px] animate-spin" /> : <Bot className="h-[11px] w-[11px]" />}
-                          Hand back to Swati
+                          Hand back to Shilpa Sharma
                         </button>
                       }
                     />
@@ -959,8 +959,8 @@ function Conversations() {
                     <Banner
                       tone="gold"
                       icon={<Bot className="h-[16px] w-[16px]" />}
-                      title="Swati is replying"
-                      text="Take over to pause Swati and chat with this visitor yourself."
+                      title="Shilpa Sharma is replying"
+                      text="Take over to pause Shilpa Sharma and chat with this visitor yourself."
                       action={
                         <button
                           type="button"
@@ -1012,7 +1012,7 @@ function Conversations() {
                   </div>
                 </div>
 
-                {/* Composer: writing while Swati has the chat takes it over */}
+                {/* Composer: writing while Shilpa Sharma has the chat takes it over */}
                 {actionError && <div className="border-t border-red-200 bg-red-50 px-[18px] py-[6px] text-[9px] font-medium text-red-700">{actionError}</div>}
                 <form onSubmit={sendReply} className="relative border-t border-[#ecd3a6] bg-[#fffaf1] px-[18px] py-[12px]">
                   {/* Emoji picker */}
@@ -1212,7 +1212,7 @@ function MessageBlock({ block, chat, translated }: { block: Extract<Block, { kin
   const visitor = block.role === "user";
   const team = block.role === "agent";
   const first = block.items[0];
-  const who = visitor ? titleOf(chat) : team ? `${block.by || "Team"} (Ensis Team)` : "Swati";
+  const who = visitor ? titleOf(chat) : team ? `${block.by || "Team"} (Ensis Team)` : "Shilpa Sharma";
 
   const avatar = visitor ? (
     <Avatar chat={chat} size={32} />
@@ -1222,7 +1222,7 @@ function MessageBlock({ block, chat, translated }: { block: Extract<Block, { kin
     </span>
   ) : (
     <span className="grid h-[32px] w-[32px] shrink-0 place-items-center overflow-hidden rounded-full bg-[#fff3df] shadow-sm ring-2 ring-[#d9a441]/80">
-      <Image src={SWATI_AVATAR} alt="Swati" width={32} height={32} className="h-full w-full object-cover" />
+      <Image src={SWATI_AVATAR} alt="Shilpa Sharma" width={32} height={32} className="h-full w-full object-cover" />
     </span>
   );
 
@@ -1321,7 +1321,7 @@ function EventNote({ message: m }: { message: ChatMessage }) {
     <div className="flex justify-center">
       <span className="flex items-center gap-[6px] rounded-full border border-[#d9a441]/50 bg-[#fbecd2] px-[12px] py-[5px] text-[9px] font-semibold text-[#7a3b12] shadow-[0_2px_6px_-3px_rgba(110,40,20,0.35)]">
         {m.event === "joined" ? <Headset className="h-[11px] w-[11px]" /> : <Bot className="h-[11px] w-[11px]" />}
-        {m.event === "joined" ? `${m.by || "Team"} took over the chat` : `${m.by || "Team"} handed the chat back to Swati`}
+        {m.event === "joined" ? `${m.by || "Team"} took over the chat` : `${m.by || "Team"} handed the chat back to Shilpa Sharma`}
         <span className="font-normal text-[#a8957f]">· {formatTime(m.createdAt)}</span>
       </span>
     </div>

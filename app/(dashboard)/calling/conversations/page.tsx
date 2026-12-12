@@ -13,7 +13,7 @@ import { callingApi, type CallDetail, type CallLine, type PhoneCallView } from "
 
 /*
  * Call Conversations — what was said on each phone call, as a chat: the calls on the left (who, when, how long, what
- * it was about), the conversation on the right — the caller and Swati in turn, with the call's recording to play and
+ * it was about), the conversation on the right — the caller and Shilpa Sharma in turn, with the call's recording to play and
  * the caller's other calls. Only phone calls (the website chats are in Chatbot → Chat Conversations).
  */
 
@@ -84,7 +84,7 @@ function CallCard({ call: c, active, onSelect }: { call: PhoneCallView; active: 
   );
 }
 
-/* ── What was said: the caller (left) and Swati (right), lines in a row from one side kept together, a day line
+/* ── What was said: the caller (left) and Shilpa Sharma (right), lines in a row from one side kept together, a day line
    between days ── */
 type Block = { kind: "day"; label: string } | { kind: "lines"; role: CallLine["role"]; items: CallLine[] };
 const blocksOf = (lines: CallLine[]): Block[] => {
@@ -111,7 +111,7 @@ function LineBlock({ block, call, translated }: { block: Extract<Block, { kind: 
         <CallerAvatar call={call} size={32} />
       ) : (
         <span className="grid h-[32px] w-[32px] shrink-0 place-items-center overflow-hidden rounded-full bg-[#fff3df] shadow-sm ring-2 ring-[#d9a441]/80">
-          <Image src={SWATI_AVATAR} alt="Swati" width={32} height={32} className="h-full w-full object-cover" />
+          <Image src={SWATI_AVATAR} alt="Shilpa Sharma" width={32} height={32} className="h-full w-full object-cover" />
         </span>
       )}
       <div className={`flex min-w-0 max-w-[70%] flex-col gap-[5px] ${caller ? "items-start" : "items-end"}`}>
@@ -383,7 +383,7 @@ export default function CallConversationsPage() {
               </div>
               <p className="relative text-[14px] font-bold text-[#6b1420]">Select a call</p>
               <p className="relative max-w-[330px] rounded-[12px] border border-[#ecd3a6] bg-[#fffaf1]/95 px-[12px] py-[7px] text-[9.5px] text-[#6b4a35]">
-                Choose a call on the left to read what the caller and Swati said, and play its recording.
+                Choose a call on the left to read what the caller and Shilpa Sharma said, and play its recording.
               </p>
             </div>
           ) : !detail ? (
@@ -417,7 +417,7 @@ export default function CallConversationsPage() {
                         <span>{phone(call.customer)}</span>
                         <span className="flex items-center gap-[3px]">
                           {call.direction === "inbound" ? <PhoneIncoming className="h-[10px] w-[10px]" /> : <PhoneOutgoing className="h-[10px] w-[10px]" />}
-                          {call.direction === "inbound" ? "Called us" : "Swati called"}
+                          {call.direction === "inbound" ? "Called us" : "Shilpa Sharma called"}
                         </span>
                         <span>{dateTime(call.createdAt)}</span>
                         <span className="flex items-center gap-[3px]">

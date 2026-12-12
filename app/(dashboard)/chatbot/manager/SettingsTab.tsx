@@ -29,13 +29,13 @@ type MessageSet = { welcomeGreeting: string; welcomeMessage: string; closingGree
 const MESSAGES: Record<"en" | "hi", MessageSet> = {
   en: {
     welcomeGreeting: "Namaste 🙏",
-    welcomeMessage: "I’m Swati, Ensis’s assistant. Ask me about Ayurvedic and Panchakarma equipment, spa furniture and clinic setup.",
+    welcomeMessage: "I’m Shilpa Sharma, Ensis’s assistant. Ask me about Ayurvedic and Panchakarma equipment, spa furniture and clinic setup.",
     closingGreeting: "Thank you. Whenever you need us, you can reach us right here. Namaste 🙏",
     unknownAnswer: "The team will need to confirm this for you. Please call or WhatsApp our helpline +91 9654900525, or I can request a callback for you.",
   },
   hi: {
     welcomeGreeting: "नमस्ते 🙏",
-    welcomeMessage: "मैं स्वाति हूँ, Ensis की सहायक। आयुर्वेदिक और पंचकर्म उपकरण, स्पा फर्नीचर और क्लिनिक सेटअप के बारे में पूछिए।",
+    welcomeMessage: "मैं शिल्पा शर्मा हूँ, Ensis की सहायक। आयुर्वेदिक और पंचकर्म उपकरण, स्पा फर्नीचर और क्लिनिक सेटअप के बारे में पूछिए।",
     closingGreeting: "धन्यवाद। जब भी ज़रूरत हो, आप यहीं संपर्क कर सकते हैं। नमस्ते 🙏",
     unknownAnswer: "इसकी सही जानकारी टीम से कन्फ़र्म करना उचित रहेगा। कृपया हमारी हेल्पलाइन +91 9654900525 पर कॉल या WhatsApp करें।",
   },
@@ -98,7 +98,7 @@ type SavedSettings = {
 export default function SettingsTab({ onChange, onOpenHistory, notify, ref }: Props) {
   const saved = useDraftSection<SavedSettings>("settings");
   const store = useContext(ManagerStoreContext);
-  const [identity, setIdentity] = useState(saved?.identity ?? { name: "Swati", subtitle: "Ensis Assistant", launcher: "May I help you?" });
+  const [identity, setIdentity] = useState(saved?.identity ?? { name: "Shilpa Sharma", subtitle: "Ensis Assistant", launcher: "May I help you?" });
   const [avatar, setAvatar] = useState(saved?.identity?.avatar || LOGO);
   const [uploading, setUploading] = useState(false);
   const [languages, setLanguages] = useState<Language[]>(saved?.languages ?? [...LANGUAGES]);
@@ -182,7 +182,7 @@ export default function SettingsTab({ onChange, onOpenHistory, notify, ref }: Pr
       <div className="flex min-h-0 flex-col gap-[10px]">
         <div className={`${cardClass} px-[16px] pb-[8px] pt-[7px]`}>
           <div className={`${cardHead} -mx-[16px] -mt-[7px]`}>
-            <CardTitle icon={UserRound} title="Identity & Appearance" sub="How Swati appears to visitors" />
+            <CardTitle icon={UserRound} title="Identity & Appearance" sub="How Shilpa Sharma appears to visitors" />
           </div>
 
           <div className="mt-[6px] grid grid-cols-[132px_1fr] gap-x-[16px]">

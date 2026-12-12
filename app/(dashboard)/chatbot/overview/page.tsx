@@ -386,7 +386,7 @@ export default function ChatbotOverviewPage() {
               <span className="h-[6px] w-[6px] rounded-full bg-[#fd6e15]" /> Live data <Info className="h-[11px] w-[11px]" />
             </span>
           </div>
-          <p className="mt-0.5 truncate text-[9px] font-medium text-[#6c7587]">Swati — chatbot performance &amp; team follow-up</p>
+          <p className="mt-0.5 truncate text-[9px] font-medium text-[#6c7587]">Shilpa Sharma — chatbot performance &amp; team follow-up</p>
         </div>
 
         <div className="flex shrink-0 items-center gap-[8px]">
@@ -690,7 +690,7 @@ export default function ChatbotOverviewPage() {
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 pb-[8px] pt-[10px]">
         <div className="flex flex-wrap items-center gap-[12px]">
           <span className="flex items-center gap-[7px] text-[8.5px] font-bold text-[#0A2B5E]">
-            <span className="h-[8px] w-[8px] rounded-full bg-[#22a447]" /> Swati Active
+            <span className="h-[8px] w-[8px] rounded-full bg-[#22a447]" /> Shilpa Sharma Active
           </span>
           <span className="h-[14px] w-px bg-[#cbd5e1]" />
           <span className={mutedText}>

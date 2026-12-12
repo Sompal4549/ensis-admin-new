@@ -2,13 +2,13 @@ import { api, getAccessToken, getApiBaseUrl } from "./api";
 
 export interface ChatLead {
   name?: string;
-  /** How the visitor confirmed they like to be addressed (Swati says "<salutation> ji") */
+  /** How the visitor confirmed they like to be addressed (Shilpa Sharma says "<salutation> ji") */
   salutation?: string;
   email?: string;
   phone?: string;
 }
 
-/** Swati's case notes for a chat (backend chat.memory): refreshed as the conversation goes on */
+/** Shilpa Sharma's case notes for a chat (backend chat.memory): refreshed as the conversation goes on */
 export interface ChatMemory {
   need?: string;
   urgency?: string;
@@ -49,7 +49,7 @@ export interface ChatRequest {
 }
 
 /**
- * A callback Swati arranged: the number (confirmed with a WhatsApp OTP, or not), when to call and in which language, and
+ * A callback Shilpa Sharma arranged: the number (confirmed with a WhatsApp OTP, or not), when to call and in which language, and
  * what the call is about. "otp" / "details": still being arranged; "done": sent to the team; "unverified": ended without the
  * number confirmed by the OTP — not arranged, never sent to the team (26 Nov 2026).
  */
@@ -112,7 +112,7 @@ export interface ChatbotCallbackSettings {
   idleMinutes: number;
 }
 
-/** Swati's Module 31: the chatbot's monthly AI and voice budget (₹; 0 = no limit), the protected reserve inside it, and
+/** Shilpa Sharma's Module 31: the chatbot's monthly AI and voice budget (₹; 0 = no limit), the protected reserve inside it, and
     who is emailed as it is used up */
 export interface ChatbotBudget {
   monthlyInr: number;
@@ -151,7 +151,7 @@ export interface ChatbotSiteSettings {
   name: string;
   /** the name in Devanagari, for the chat's Hindi lines */
   nameHi: string;
-  /** uploaded image URL; "" = the built-in Swati picture */
+  /** uploaded image URL; "" = the built-in Shilpa Sharma picture */
   avatar: string;
   /** a call on hold ends after this many minutes */
   holdMinutes: number;
@@ -267,7 +267,7 @@ export interface ChatSummary {
   visitor?: { ip?: string; userAgent?: string };
   /** Blocked after three abusive messages */
   blocked?: boolean;
-  /** Someone from the team has taken the chat over: Swati is not replying */
+  /** Someone from the team has taken the chat over: Shilpa Sharma is not replying */
   agent?: { active: boolean; by?: string; since?: string };
   /** Closed by the team: the visitor's next message starts a new chat */
   closed?: boolean;
@@ -275,11 +275,11 @@ export interface ChatSummary {
   phoneVerifiedAt?: string;
   feedback?: "yes" | "no";
   requests?: ChatRequest[];
-  /** The callback Swati arranged (the latest one) */
+  /** The callback Shilpa Sharma arranged (the latest one) */
   callback?: ChatCallback;
   /** The language the visitor wrote in */
   language?: "en" | "hi";
-  /** Swati's case notes (need, location, pending, next step…) */
+  /** Shilpa Sharma's case notes (need, location, pending, next step…) */
   memory?: ChatMemory;
   pageUrl?: string;
   enquiryId?: string;
@@ -415,7 +415,7 @@ const toQuery = (q: ChatQuery) => {
 };
 
 export const chatbotApi = {
-  /** Swati's steps since `after` (ms), for the Demo Bot page */
+  /** Shilpa Sharma's steps since `after` (ms), for the Demo Bot page */
   demoTrace: (after: number) => api.get<{ now: number; events: DemoTraceEvent[] }>(`/admin/chatbot/demo/trace?after=${after}`, { forceFresh: true }),
   /** Demo Bot → Voice separation: a recording's voices told apart by Deepgram, as the website's voice call does */
   voicesDemo: (audio: Blob) => {
@@ -430,9 +430,9 @@ export const chatbotApi = {
   /** Chatbot Usage: visitors, chat time, voice calls and the AI cost, for the period and chat by chat */
   usage: (q: Pick<ChatQuery, "from" | "to" | "search" | "page"> = {}) => api.get<ChatUsageResponse>(`/admin/chats/usage${toQuery(q)}`, { forceFresh: true }),
   get: (id: string, fresh = false) => api.get<ChatDetail>(`/admin/chats/${id}`, { forceFresh: fresh }),
-  /** Live chat: Swati stops replying and the team writes to the visitor */
+  /** Live chat: Shilpa Sharma stops replying and the team writes to the visitor */
   takeover: (id: string) => api.post<ChatDetail>(`/admin/chats/${id}/takeover`),
-  /** Swati replies to the visitor again */
+  /** Shilpa Sharma replies to the visitor again */
   release: (id: string) => api.post<ChatDetail>(`/admin/chats/${id}/release`),
   reply: (id: string, text: string) => api.post<ChatDetail>(`/admin/chats/${id}/reply`, { text }),
   /** The whole chat in another language, to read (the chat isn't changed): each message's translation by its place */
@@ -481,7 +481,7 @@ export const chatbotApi = {
   createManual: (enquiry: NewManualEnquiry) => api.post<{ id: string; createdAt: string }>("/admin/chats/manual", enquiry),
 };
 
-/* ── AI Training: what the team teaches Swati (instructions, notes, files) ── */
+/* ── AI Training: what the team teaches Shilpa Sharma (instructions, notes, files) ── */
 
 export type TrainingKind = "instruction" | "note" | "file";
 
@@ -543,7 +543,7 @@ export interface ContactDetails {
   website: string;
 }
 
-/** AI Training → Warning messages: the words of Swati's warnings for abusive language ({name} = the visitor's name) */
+/** AI Training → Warning messages: the words of Shilpa Sharma's warnings for abusive language ({name} = the visitor's name) */
 export interface WarningLines {
   first: string;
   second: string;
@@ -568,7 +568,7 @@ export interface ChatbotSettings {
   updatedAt?: string;
 }
 
-/** What Swati already knows without being taught */
+/** What Shilpa Sharma already knows without being taught */
 export interface KnowledgeOverview {
   basics: { title: string; url: string; text: string }[];
   services: string[];
@@ -693,7 +693,7 @@ export type ServiceView = {
   extraKey?: { id: string; source: "list" | "admin" | "env" | "none"; masked: string; account?: string };
 };
 export type ServiceKeysView = { services: ServiceView[]; spend: { month: string; openai: number; listening: number; voice: number; total: number } | null };
-/** Cartesia Keys (admin → AI Chatbot, 28 Nov 2026): Cartesia accounts lined up for Swati's voice */
+/** Cartesia Keys (admin → AI Chatbot, 28 Nov 2026): Cartesia accounts lined up for Shilpa Sharma's voice */
 export type CartesiaKeyStatus = "in_use" | "queued" | "used_up" | "refused";
 export type CartesiaKeyRow = {
   id: string;
@@ -733,8 +733,8 @@ export const serviceKeysApi = {
   remove: (provider: string) => api.delete<{ id: string }>(`/admin/service-keys/${provider}`),
 };
 
-/** Developers: one step Swati took (admin → AI Chatbot → Demo Bot) */
-/** Demo Bot → Voice separation: each voice's turns, and what Swati keeps (the first voice) and leaves out */
+/** Developers: one step Shilpa Sharma took (admin → AI Chatbot → Demo Bot) */
+/** Demo Bot → Voice separation: each voice's turns, and what Shilpa Sharma keeps (the first voice) and leaves out */
 export type VoicesDemo = {
   main: number;
   speakers: number;
@@ -767,7 +767,7 @@ export const chatTrainingApi = {
   remove: (id: string) => api.delete<null>(`/admin/chats/training/${id}`),
   test: (message: string, history: { role: "user" | "assistant"; content: string }[]) =>
     api.post<TrainingTestReply>("/admin/chats/training/test", { message, history }, { timeoutMs: 90000 }),
-  /** A test reply read out in Swati's own voice (MP3) */
+  /** A test reply read out in Shilpa Sharma's own voice (MP3) */
   speak: async (text: string): Promise<Blob> => {
     const token = getAccessToken();
     const res = await fetch(`${getApiBaseUrl()}/admin/chats/training/speak?text=${encodeURIComponent(text.slice(0, 600))}`, {

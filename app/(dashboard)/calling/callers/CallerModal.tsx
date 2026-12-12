@@ -26,7 +26,7 @@ import { callingApi, type Caller, type CallerDetail } from "@/lib/callingApi";
 
 /*
  * AI Calling → Callers → View: one caller in full — how often they called and were called (and when), how long they
- * talked, what it cost (the phone line, Swati's AI, and both), their recordings (played here) and transfers to the team.
+ * talked, what it cost (the phone line, Shilpa Sharma's AI, and both), their recordings (played here) and transfers to the team.
  */
 
 const RING_SHADOW = "rgba(0, 0, 0, 0.02) 0px 1px 3px 0px, rgba(27, 31, 35, 0.15) 0px 0px 0px 1px";
@@ -111,7 +111,7 @@ export default function CallerModal({
         { icon: Phone, label: "Phone Line (Plivo)", value: rupees(t.cost.plivoInr), sub: "Call charges of the line", tone: "text-[#0A2B5E]" },
         {
           icon: Cpu,
-          label: "Swati's AI",
+          label: "Shilpa Sharma's AI",
           value: rupees(t.cost.aiInr),
           sub: `Reply ${rupees(t.cost.aiParts.replyInr)} · Hearing ${rupees(t.cost.aiParts.hearingInr)} · Voice ${rupees(t.cost.aiParts.voiceInr)}`,
           tone: "text-[#7c3aed]",
@@ -141,10 +141,10 @@ export default function CallerModal({
               <span className="font-mono font-semibold text-[#0A2B5E]">{phoneOf(caller.customer)}</span>
               {caller.known ? (
                 <span className="inline-flex items-center gap-[3px] font-semibold text-[#e85a05]">
-                  <BrainCircuit className="h-[11px] w-[11px]" /> Swati remembers them
+                  <BrainCircuit className="h-[11px] w-[11px]" /> Shilpa Sharma remembers them
                 </span>
               ) : (
-                <span className="font-semibold">Swati has forgotten them</span>
+                <span className="font-semibold">Shilpa Sharma has forgotten them</span>
               )}
               {caller.callback && <span className="font-semibold text-[#be123c]">· Asked for a call back</span>}
             </p>
@@ -175,13 +175,13 @@ export default function CallerModal({
                 ))}
               </div>
               <p className="mt-[6px] text-[10.4px] text-[#94a3b8]">
-                ₹ at today's rate (₹{t.cost.rate.toFixed(2)} / US$) where a call's own rate isn't kept · Swati's AI: {compact(t.usage.tokens)} AI tokens, {t.usage.hearingMinutes} min heard,{" "}
+                ₹ at today's rate (₹{t.cost.rate.toFixed(2)} / US$) where a call's own rate isn't kept · Shilpa Sharma's AI: {compact(t.usage.tokens)} AI tokens, {t.usage.hearingMinutes} min heard,{" "}
                 {compact(t.usage.voiceChars)} characters spoken
               </p>
 
               {caller.summary && (
                 <div className="mt-[10px] rounded-[8px] border border-[#fdc89c] bg-[#fff8f2] px-[12px] py-[8px] text-[11.2px] leading-snug text-[#7c2d12]">
-                  <b>What Swati remembers:</b> {caller.summary}
+                  <b>What Shilpa Sharma remembers:</b> {caller.summary}
                 </div>
               )}
 
@@ -235,7 +235,7 @@ export default function CallerModal({
                   </tbody>
                 </table>
               </div>
-              <p className="mt-[6px] text-[10.4px] text-[#94a3b8]">The Cost column is each call's phone line; Swati's AI is counted for the caller as a whole (above).</p>
+              <p className="mt-[6px] text-[10.4px] text-[#94a3b8]">The Cost column is each call's phone line; Shilpa Sharma's AI is counted for the caller as a whole (above).</p>
             </>
           )}
         </div>
